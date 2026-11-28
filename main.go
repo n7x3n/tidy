@@ -1,9 +1,9 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"unicode"
 
@@ -12,27 +12,8 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-var fileList []string
-
 func main() {
-	if HandleFlags() {
-		return
-	}
-}
-
-func HandleFlags() bool {
-	renameFlag := flag.Bool("rename", false, "rename files")
-	sortFlag := flag.Bool("sort", false, "sort files")
-	flag.Parse()
-	if *renameFlag {
-		renamer()
-		return true
-	}
-	if *sortFlag {
-		//
-		return true
-	}
-	return false
+	renamer()
 }
 
 func renamer() {
@@ -45,16 +26,37 @@ func renamer() {
 		return
 	}
 	fmt.Println(fileList)
+	existing := make(map[string]bool)
+	for _, entry := range fileList {
+		existing[entry.Name()] = true
+	}
+	fmt.Println(existing)
 	for _, file := range fileList {
+		if file.IsDir() {
+			continue
+		}
 		name := file.Name()
 		lowerName := strings.ToLower(name)
 		noSpaceName := strings.ReplaceAll(lowerName, " ", "-")
 		finalName := removeDiacritics(noSpaceName)
-		oldPath := fmt.Sprintf("%s/%s", path, name)
-		newPath := fmt.Sprintf("%s/%s", path, finalName)
-		os.Rename(oldPath, newPath)
-		fmt.Printf("File %s has been successfully renamed to: %s\n", name, noSpaceName)
+		oldPath := filepath.Join(path, name)
+		newPath := filepath.Join(path, finalName)
+		if oldPath == newPath {
+			continue
+		}
+		if existing[finalName] {
+			fmt.Println("Skipping file, file already exists with this name")
+			continue
+		}
+		err = os.Rename(oldPath, newPath)
+		if err != nil {
+			fmt.Printf("Failed to rename: %s\n", name)
+			continue
+		}
+		delete(existing, name)
+		existing[finalName] = true
 	}
+	fmt.Println("Files has been successfully renamed")
 }
 func removeDiacritics(s string) string {
 	t := transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
