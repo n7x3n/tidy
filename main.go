@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,7 +14,10 @@ import (
 )
 
 func main() {
-	sorter()
+	if handleFlags() {
+		return
+	}
+	fmt.Println("No flags passed. Exiting...")
 }
 
 func renamer() {
@@ -25,12 +29,10 @@ func renamer() {
 	if err != nil {
 		return
 	}
-	fmt.Println(fileList)
 	existing := make(map[string]bool)
 	for _, entry := range fileList {
 		existing[entry.Name()] = true
 	}
-	fmt.Println(existing)
 	for _, file := range fileList {
 		if file.IsDir() {
 			continue
@@ -80,7 +82,6 @@ func sorter() {
 	if err != nil {
 		return
 	}
-	fmt.Println(fileList)
 	exePath, err := os.Executable()
 	for _, file := range fileList {
 		//skipping directories
@@ -94,7 +95,6 @@ func sorter() {
 		}
 		//sanitizing extensions
 		ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(file.Name()), "."))
-		fmt.Println(ext)
 		if ext == "" {
 			ext = "other"
 		}
@@ -117,4 +117,19 @@ func sorter() {
 			continue
 		}
 	}
+}
+
+func handleFlags() bool {
+	renameFlag := flag.Bool("rename", false, "renames files in current dir")
+	sortFlag := flag.Bool("sort", false, "sorts files in current dir to subdir based on file ext")
+	flag.Parse()
+	if *renameFlag {
+		renamer()
+		return true
+	}
+	if *sortFlag {
+		sorter()
+		return true
+	}
+	return false
 }
