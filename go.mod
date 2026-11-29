@@ -1,4 +1,4 @@
-module sorter-renamer
+module github.com/n7x3n/tidy
 
 go 1.26.11
 

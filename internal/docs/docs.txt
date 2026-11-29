@@ -1,0 +1,19 @@
+<cyan><b><u>Tidy</u></b></cyan>
+- small utility for renaming and sorting files
+
+<b><u>FEATURES</u></b>
+- sorting files into directories based on their file extensions
+- renaming files
+    - replacing spaces with hyphens
+    - lowering all characters
+    - removing diacritics
+
+<b><u>FLAGS</u></b>
+<u>FLAG      | usage </u>
+--rename  | renames files 
+--sort    | sorts files into subdirs
+
+<b><u>EXAMPLES</u></b>
+<i>tidy -rename</i>          normalize filenames in current folder
+<i>tidy -sort</i>            sort files into extension folders
+<i>tidy -rename -sort</i>    rename first, then sort
