@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_NAME="cli-snoopy"
+APP_NAME="tidy"
 OUTPUT_DIR="dist"
 
 rm -rf "${OUTPUT_DIR}"
