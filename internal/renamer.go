@@ -33,6 +33,7 @@ func Renamer() {
 	failed := 0
 	for _, file := range fileList {
 		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
+			skipped++
 			continue
 		}
 		name := file.Name()
