@@ -10,6 +10,7 @@ import (
 )
 
 func main() {
+	selfmanage.WinOldPurger()
 	if handleFlags() {
 		return
 	}
@@ -23,21 +24,6 @@ func handleFlags() bool {
 	versionFlag := flag.Bool("version", false, "prints version of tidy")
 	updateFlag := flag.Bool("update", false, "Updates tidy to newest version")
 	flag.Parse()
-	if *renameFlag {
-		internal.Renamer()
-		selfmanage.NewVersionChecker()
-		return true
-	}
-	if *sortFlag {
-		internal.Sorter()
-		selfmanage.NewVersionChecker()
-		return true
-	}
-	if *docsFlag {
-		docs.PrintDocs()
-		selfmanage.NewVersionChecker()
-		return true
-	}
 	if *versionFlag {
 		selfmanage.Showversion()
 		selfmanage.NewVersionChecker()
@@ -47,6 +33,23 @@ func handleFlags() bool {
 		if selfmanage.UpdateCheck() {
 			return true
 		}
+	}
+	if *docsFlag {
+		docs.PrintDocs()
+		selfmanage.NewVersionChecker()
+		return true
+	}
+	var ran bool
+	if *renameFlag {
+		internal.Renamer()
+		ran = true
+	}
+	if *sortFlag {
+		internal.Sorter()
+		ran = true
+	}
+	if ran == true {
+		return true
 	}
 	return false
 }

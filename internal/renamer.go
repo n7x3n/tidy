@@ -15,18 +15,24 @@ import (
 func Renamer() {
 	path, err := os.Getwd()
 	if err != nil {
+		fmt.Println("Error: couldn't get working directory")
 		return
 	}
 	fileList, err := os.ReadDir(path)
 	if err != nil {
+		fmt.Println("Error: couldn't read contents of working directory")
 		return
 	}
 	existing := make(map[string]bool)
 	for _, entry := range fileList {
 		existing[entry.Name()] = true
 	}
+	exeInfo := getExeInfo()
+	renamed := 0
+	skipped := 0
+	failed := 0
 	for _, file := range fileList {
-		if file.IsDir() {
+		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
 			continue
 		}
 		name := file.Name()
@@ -42,18 +48,21 @@ func Renamer() {
 			continue
 		}
 		if existing[finalName] {
-			fmt.Println("Skipping file, file already exists with this name")
+			fmt.Printf("Skipping %s, %s already exists with this name\n", name, finalName)
+			skipped++
 			continue
 		}
 		err = os.Rename(oldPath, newPath)
 		if err != nil {
-			fmt.Printf("Failed to rename: %s\n", name)
+			fmt.Printf("Failed to rename %s: %v\n", name, err)
+			failed++
 			continue
 		}
 		delete(existing, name)
 		existing[finalName] = true
+		renamed++
 	}
-	fmt.Println("Files has been successfully renamed")
+	fmt.Printf("Renamed %v files, skipped %v files, failed to rename %v files\n", renamed, skipped, failed)
 }
 func removeDiacritics(s string) string {
 	t := transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)

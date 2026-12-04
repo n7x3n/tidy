@@ -57,6 +57,9 @@ func VersionCheck() (*GithubRelease, error) {
 	return &githubCall, nil
 }
 func Updater(githubData *GithubRelease) {
+	if githubData == nil {
+		return
+	}
 	exepath, err := os.Executable()
 	if err != nil {
 		fmt.Println("Error: couldn't locate executable")
@@ -104,7 +107,11 @@ func Updater(githubData *GithubRelease) {
 				os.Remove(exeName)
 				return
 			}
-			app.Close()
+			if err := app.Close(); err != nil {
+				fmt.Printf("Error: failed to close downloaded binary: %v\n", err)
+				os.Remove(exeName)
+				return
+			}
 			if system == "linux" || system == "darwin" {
 				err := os.Chmod(exeName, 0755)
 				if err != nil {
@@ -180,7 +187,7 @@ func NewVersionChecker() {
 	latestTag, err := VersionCheck()
 	if err == nil {
 		if latestTag.TagName != CurrentVersion {
-			fmt.Printf("New version available: %s, you can download it here: https://github.com/n7x3n/tidy/releases/\n", latestTag.TagName)
+			fmt.Printf("New version available: %s, you can download it here: https://github.com/n7x3n/tidy/releases/\nOr use --update flag\n", latestTag.TagName)
 		}
 	}
 }

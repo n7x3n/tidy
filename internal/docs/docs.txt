@@ -1,6 +1,8 @@
 <cyan><b><u>Tidy</u></b></cyan>
 - small utility for renaming and sorting files
 
+<b>It is strongly recommended that the executable is renamed to <i>tidy</i></b>
+
 <b><u>FEATURES</u></b>
 - sorting files into directories based on their file extensions
 - renaming files
@@ -11,9 +13,12 @@
 <b><u>FLAGS</u></b>
 <u>FLAG      | usage </u>
 --rename  | renames files 
---sort    | sorts files into subdirs
+--sort    | sorts files into subdirectories
+--docs    | opens documentation
+--version | displays version of tidy
+--update  | updates the whole program
 
 <b><u>EXAMPLES</u></b>
-<i>tidy -rename</i>          normalize filenames in current folder
-<i>tidy -sort</i>            sort files into extension folders
-<i>tidy -rename -sort</i>    rename first, then sort
+<i>tidy --rename</i>          normalize filenames in current folder
+<i>tidy --sort</i>            sort files into extension folders
+<i>tidy --rename --sort</i>   rename first, then sort
