@@ -26,7 +26,6 @@ func Sorter() {
 	for _, file := range fileList {
 		//checking if a file is dir, symlink, executable or starts with .
 		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
-			skipped++
 			continue
 		}
 		//sanitizing extensions
@@ -64,5 +63,5 @@ func Sorter() {
 		}
 		sorted++
 	}
-	fmt.Printf("Sorted %v files, skipped %v files, failed %v files)\n", sorted, skipped, failed)
+	fmt.Printf("\033[32mSorted %v files\033[0m, \033[33mskipped %v files\033[0m, \033[31mfailed %v files\033[0m\n", sorted, skipped, failed)
 }

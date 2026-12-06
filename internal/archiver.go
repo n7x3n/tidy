@@ -26,14 +26,21 @@ func Archiver() {
 	var zipWriter *zip.Writer
 	var archive *os.File
 	var archivedFiles []string
+	skipped := 0
+	failed := 0
 	for _, file := range fileList {
 		//checking if a file is dir, symlink, executable or starts with .
-		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) || isArchive(file) {
+		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
+			continue
+		}
+		if isArchive(file) {
+			skipped++
 			continue
 		}
 		fileMetadata, err := file.Info()
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
+			failed++
 			continue
 		}
 		//if file's modification time is older than cutoff
@@ -51,12 +58,14 @@ func Archiver() {
 			data, err := os.Open(filePath)
 			if err != nil {
 				fmt.Printf("Error: couldn't read file %s\n", file.Name())
+				failed++
 				continue
 			}
 			header, err := zip.FileInfoHeader(fileMetadata)
 			if err != nil {
 				data.Close()
 				fmt.Printf("Error: couldn't create header for %s: %v\n", file.Name(), err)
+				failed++
 				continue
 			}
 			header.Name = file.Name()
@@ -65,6 +74,7 @@ func Archiver() {
 			if err != nil {
 				data.Close()
 				fmt.Printf("Error: couldn't create slot for file %s\n", file.Name())
+				failed++
 				continue
 			}
 			_, err = io.Copy(slot, data)
@@ -78,7 +88,8 @@ func Archiver() {
 			}
 			data.Close()
 			archivedFiles = append(archivedFiles, filePath)
-
+		} else {
+			skipped++
 		}
 	}
 	if archive == nil {
@@ -89,6 +100,7 @@ func Archiver() {
 		zipWriter.Close()
 		archive.Close()
 		os.Remove(tmpZipPath)
+		fmt.Printf("\033[32mArchived 0 files\033[0m, \033[33mskipped %v files\033[0m, \033[31mfailed %v files\033[0m\n", skipped, failed)
 		return
 	}
 	err = zipWriter.Close()
@@ -118,4 +130,6 @@ func Archiver() {
 			fmt.Printf("Error: couldn't remove file %s %v\n", file, err)
 		}
 	}
+	fmt.Printf("\033[32mArchived %d files\033[0m into \033[3m\033[4m%s\033[0m, \033[33mskipped %d\033[0m, \033[31mfailed %d\033[0m\n", len(archivedFiles), zipName,
+		skipped, failed)
 }

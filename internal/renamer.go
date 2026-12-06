@@ -33,7 +33,6 @@ func Renamer() {
 	failed := 0
 	for _, file := range fileList {
 		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
-			skipped++
 			continue
 		}
 		name := file.Name()
@@ -63,7 +62,7 @@ func Renamer() {
 		existing[finalName] = true
 		renamed++
 	}
-	fmt.Printf("Renamed %v files, skipped %v files, failed to rename %v files\n", renamed, skipped, failed)
+	fmt.Printf("\033[32mRenamed %v files\033[0m, \033[33mskipped %v files\033[0m, \033[31mfailed %v files\033[0m\n", renamed, skipped, failed)
 }
 func removeDiacritics(s string) string {
 	t := transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
