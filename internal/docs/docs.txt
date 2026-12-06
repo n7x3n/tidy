@@ -17,6 +17,8 @@
 --docs    | opens documentation
 --version | displays version of tidy
 --update  | updates the whole program
+--archive | archives all files older than 4 months into zip
+--all     | runs rename, archive and sort at once
 
 <b><u>EXAMPLES</u></b>
 <i>tidy --rename</i>          normalize filenames in current folder

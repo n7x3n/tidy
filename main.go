@@ -24,6 +24,7 @@ func handleFlags() bool {
 	versionFlag := flag.Bool("version", false, "prints version of tidy")
 	updateFlag := flag.Bool("update", false, "Updates tidy to newest version")
 	archiveFlag := flag.Bool("archive", false, "archives files older than 4 months into zip")
+	allFlag := flag.Bool("all", false, "Runs rename, archive and sort at once")
 	flag.Parse()
 	if *versionFlag {
 		selfmanage.Showversion()
@@ -38,6 +39,12 @@ func handleFlags() bool {
 	if *docsFlag {
 		docs.PrintDocs()
 		selfmanage.NewVersionChecker()
+		return true
+	}
+	if *allFlag {
+		internal.Renamer()
+		internal.Archiver()
+		internal.Sorter()
 		return true
 	}
 	var ran bool
