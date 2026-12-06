@@ -43,3 +43,22 @@ func shouldSkipEntry(entry os.DirEntry) bool {
 	}
 	return false
 }
+
+func isArchive(file os.DirEntry) bool {
+	if strings.EqualFold(".zip", filepath.Ext(file.Name())) {
+		return true
+	}
+	if strings.EqualFold(".tar", filepath.Ext(file.Name())) {
+		return true
+	}
+	if strings.EqualFold(".gz", filepath.Ext(file.Name())) {
+		return true
+	}
+	if strings.EqualFold(".7z", filepath.Ext(file.Name())) {
+		return true
+	}
+	if strings.EqualFold(".rar", filepath.Ext(file.Name())) {
+		return true
+	}
+	return false
+}
