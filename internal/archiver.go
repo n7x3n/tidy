@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func Archiver() {
+func Archiver(months int) {
 	path, err := os.Getwd()
 	if err != nil {
 		fmt.Println("Error: couldn't get working directory")
@@ -22,6 +22,9 @@ func Archiver() {
 	}
 	exeInfo := getExeInfo()
 	cutoff := time.Now().AddDate(0, -4, 0)
+	if months > 0 {
+		cutoff = time.Now().AddDate(0, -months, 0)
+	}
 	tmpZipPath := filepath.Join(path, "archive.zip.tmp")
 	var zipWriter *zip.Writer
 	var archive *os.File

@@ -25,6 +25,7 @@ func handleFlags() bool {
 	updateFlag := flag.Bool("update", false, "Updates tidy to newest version")
 	archiveFlag := flag.Bool("archive", false, "archives files older than 4 months into zip")
 	allFlag := flag.Bool("all", false, "Runs rename, archive and sort at once")
+	monthsFlag := flag.Int("months", 4, "argument for archiver")
 	flag.Parse()
 	if *versionFlag {
 		selfmanage.Showversion()
@@ -43,7 +44,7 @@ func handleFlags() bool {
 	}
 	if *allFlag {
 		internal.Renamer()
-		internal.Archiver()
+		internal.Archiver(*monthsFlag)
 		internal.Sorter()
 		return true
 	}
@@ -53,7 +54,7 @@ func handleFlags() bool {
 		ran = true
 	}
 	if *archiveFlag {
-		internal.Archiver()
+		internal.Archiver(*monthsFlag)
 		ran = true
 	}
 	if *sortFlag {
