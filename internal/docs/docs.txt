@@ -1,5 +1,5 @@
 <cyan><b><u>Tidy</u></b></cyan>
-- small utility for renaming and sorting files
+- small utility for renaming, sorting and archiving files
 
 <b>It is strongly recommended that the executable is renamed to <i>tidy</i></b>
 
@@ -9,6 +9,7 @@
     - replacing spaces with hyphens
     - lowering all characters
     - removing diacritics
+- archiving files older than 4 months(by default) or period by flag <i>--months=x</i>
 
 <b><u>FLAGS</u></b>
 <u>FLAG      | usage </u>
@@ -18,6 +19,7 @@
 --version | displays version of tidy
 --update  | updates the whole program
 --archive | archives all files older than 4 months into zip
+--months= | specifies the amount of months for archiver feature
 --all     | runs rename, archive and sort at once
 
 <b><u>EXAMPLES</u></b>

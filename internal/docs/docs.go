@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"fmt"
 	"strings"
+	"time"
 )
 
 //go:embed docs.txt
@@ -21,5 +22,13 @@ func PrintDocs() {
 		"</cyan>", "\033[0m",
 	)
 	formatted := ansiReplacer.Replace(docsText)
-	fmt.Println(formatted)
+	printer(formatted)
+}
+func printer(text string) {
+	lines := strings.Split(text, "\n")
+	fmt.Print("\033[H\033[2J")
+	for _, line := range lines {
+		fmt.Println(line)
+		time.Sleep(20 * time.Millisecond)
+	}
 }
