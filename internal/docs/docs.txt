@@ -21,6 +21,7 @@
 --archive | archives all files older than 4 months into zip
 --months= | specifies the amount of months for archiver feature
 --all     | runs rename, archive and sort at once
+--dry-run | prints out outcomes without execution
 
 <b><u>EXAMPLES</u></b>
 <i>tidy --rename</i>          normalize filenames in current folder

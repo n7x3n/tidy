@@ -14,7 +14,7 @@ import (
 )
 
 const url = "https://api.github.com/repos/n7x3n/tidy/releases/latest"
-const CurrentVersion = "v0.1.0"
+const CurrentVersion = "v0.2.0"
 
 type GithubRelease struct {
 	TagName string        `json:"tag_name"`
@@ -187,7 +187,7 @@ func NewVersionChecker() {
 	latestTag, err := VersionCheck()
 	if err == nil {
 		if latestTag.TagName != CurrentVersion {
-			fmt.Printf("New version available: %s, you can download it here: https://github.com/n7x3n/tidy/releases/\nOr use --update flag\n", latestTag.TagName)
+			fmt.Printf("New version available: %s, you can download it here: https://github.com/n7x3n/tidy/releases/\nOr use '--update' flag\n", latestTag.TagName)
 		}
 	}
 }
