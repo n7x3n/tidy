@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func Archiver(months int) {
+func Archiver(months int, dryRun bool) {
 	path, err := os.Getwd()
 	if err != nil {
 		fmt.Println("Error: couldn't get working directory")
@@ -24,6 +24,8 @@ func Archiver(months int) {
 	cutoff := time.Now().AddDate(0, -4, 0)
 	if months > 0 {
 		cutoff = time.Now().AddDate(0, -months, 0)
+	} else {
+		fmt.Println("Error: failed to process value passed through months argument\nFalling back to default (4 months)")
 	}
 	tmpZipPath := filepath.Join(path, "archive.zip.tmp")
 	var zipWriter *zip.Writer
@@ -31,6 +33,9 @@ func Archiver(months int) {
 	var archivedFiles []string
 	skipped := 0
 	failed := 0
+	if dryRun {
+		fmt.Println("\033[4m\033[1mArchiver:\033[0m")
+	}
 	for _, file := range fileList {
 		//checking if a file is dir, symlink, executable or starts with .
 		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
@@ -48,6 +53,11 @@ func Archiver(months int) {
 		}
 		//if file's modification time is older than cutoff
 		if fileMetadata.ModTime().Before(cutoff) {
+			if dryRun {
+				fmt.Printf("%s -> zip\n", file.Name())
+				archivedFiles = append(archivedFiles, file.Name())
+				continue
+			}
 			if archive == nil {
 				archive, err = os.Create(tmpZipPath)
 				if err != nil {
@@ -94,6 +104,11 @@ func Archiver(months int) {
 		} else {
 			skipped++
 		}
+	}
+	if dryRun {
+		fmt.Printf("Program would:\n\033[32mArchive %d files\033[0m into \033[3m\033[4mzip\033[0m, \033[33mskip %d\033[0m, \033[31mfail %d\033[0m\n", len(archivedFiles),
+			skipped, failed)
+		return
 	}
 	if archive == nil {
 		fmt.Println("No files to archive")

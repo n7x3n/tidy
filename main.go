@@ -45,8 +45,8 @@ func handleFlags() bool {
 	}
 	if *allFlag {
 		internal.Renamer(*dryRunFlag)
-		internal.Archiver(*monthsFlag)
-		internal.Sorter()
+		internal.Archiver(*monthsFlag, *dryRunFlag)
+		internal.Sorter(*dryRunFlag)
 		return true
 	}
 	var ran bool
@@ -55,11 +55,11 @@ func handleFlags() bool {
 		ran = true
 	}
 	if *archiveFlag {
-		internal.Archiver(*monthsFlag)
+		internal.Archiver(*monthsFlag, *dryRunFlag)
 		ran = true
 	}
 	if *sortFlag {
-		internal.Sorter()
+		internal.Sorter(*dryRunFlag)
 		ran = true
 	}
 	if ran == true {

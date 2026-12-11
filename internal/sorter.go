@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-func Sorter() {
+func Sorter(dryRun bool) {
 	path, err := os.Getwd()
 	if err != nil {
 		fmt.Println("Error: couldn't get working directory")
@@ -23,6 +23,9 @@ func Sorter() {
 	sorted := 0
 	skipped := 0
 	failed := 0
+	if dryRun {
+		fmt.Println("\033[4m\033[1mSorter:\033[0m")
+	}
 	for _, file := range fileList {
 		//checking if a file is dir, symlink, executable or starts with .
 		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
@@ -33,13 +36,8 @@ func Sorter() {
 		if ext == "" {
 			ext = "other"
 		}
-		//creating it's dir
+
 		targetDir := filepath.Join(path, ext)
-		if err := os.MkdirAll(targetDir, 0755); err != nil {
-			fmt.Printf("Failed to create folder %s: %v\n", ext, err)
-			failed++
-			continue
-		}
 		oldPath := filepath.Join(path, file.Name())
 		newPath := filepath.Join(targetDir, file.Name())
 		//checking if a file already exists
@@ -55,6 +53,18 @@ func Sorter() {
 			failed++
 			continue
 		}
+		if dryRun {
+			shortPath := filepath.Join(ext, file.Name())
+			fmt.Printf("%s -> %s\n", file.Name(), shortPath)
+			sorted++
+			continue
+		}
+		//creating it's dir
+		if err := os.MkdirAll(targetDir, 0755); err != nil {
+			fmt.Printf("Failed to create folder %s: %v\n", ext, err)
+			failed++
+			continue
+		}
 		err = os.Rename(oldPath, newPath)
 		if err != nil {
 			fmt.Printf("Error: failed to rename file %s\n", file.Name())
@@ -62,6 +72,10 @@ func Sorter() {
 			continue
 		}
 		sorted++
+	}
+	if dryRun {
+		fmt.Printf("Program would:\n\033[32mSort %v files\033[0m, \033[33mskip %v files\033[0m\n", sorted, skipped)
+		return
 	}
 	fmt.Printf("\033[32mSorted %v files\033[0m, \033[33mskipped %v files\033[0m, \033[31mfailed %v files\033[0m\n", sorted, skipped, failed)
 }
