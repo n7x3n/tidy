@@ -3,6 +3,9 @@ package main
 import (
 	"flag"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/n7x3n/tidy/internal"
 	"github.com/n7x3n/tidy/internal/docs"
@@ -27,6 +30,7 @@ func handleFlags() bool {
 	allFlag := flag.Bool("all", false, "Runs rename, archive and sort at once")
 	monthsFlag := flag.Int("months", 4, "argument for archiver")
 	dryRunFlag := flag.Bool("dry-run", false, "runs program without execution")
+	dirFlag := flag.String("dir", ".", "sets path for features, instead of the working dir")
 	flag.Parse()
 	if *versionFlag {
 		selfmanage.Showversion()
@@ -43,27 +47,54 @@ func handleFlags() bool {
 		selfmanage.NewVersionChecker()
 		return true
 	}
+	path, err := getDir(*dirFlag)
+	if err != nil {
+		fmt.Printf("Error: %s\n", err)
+		return true
+	}
 	if *allFlag {
-		internal.Renamer(*dryRunFlag)
-		internal.Archiver(*monthsFlag, *dryRunFlag)
-		internal.Sorter(*dryRunFlag)
+		internal.Renamer(*dryRunFlag, path)
+		internal.Archiver(*monthsFlag, *dryRunFlag, path)
+		internal.Sorter(*dryRunFlag, path)
 		return true
 	}
 	var ran bool
 	if *renameFlag {
-		internal.Renamer(*dryRunFlag)
+		internal.Renamer(*dryRunFlag, path)
 		ran = true
 	}
 	if *archiveFlag {
-		internal.Archiver(*monthsFlag, *dryRunFlag)
+		internal.Archiver(*monthsFlag, *dryRunFlag, path)
 		ran = true
 	}
 	if *sortFlag {
-		internal.Sorter(*dryRunFlag)
+		internal.Sorter(*dryRunFlag, path)
 		ran = true
 	}
 	if ran == true {
 		return true
 	}
 	return false
+}
+
+func getDir(path string) (filePath string, err error) {
+	if strings.TrimSpace(path) == "" {
+		return "", fmt.Errorf("no path passed\n")
+	}
+	absDir, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	realDir, err := filepath.EvalSymlinks(absDir)
+	if err != nil {
+		return "", err
+	}
+	info, err := os.Stat(realDir)
+	if err != nil {
+		return "", err
+	}
+	if !info.IsDir() {
+		return "", fmt.Errorf("passed path %s is a path for file\n", realDir)
+	}
+	return absDir, nil
 }

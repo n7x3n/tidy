@@ -12,12 +12,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-func Renamer(dryRun bool) {
-	path, err := os.Getwd()
-	if err != nil {
-		fmt.Println("Error: couldn't get working directory")
-		return
-	}
+func Renamer(dryRun bool, path string) {
 	fileList, err := os.ReadDir(path)
 	if err != nil {
 		fmt.Println("Error: couldn't read contents of working directory")
