@@ -30,7 +30,7 @@ func handleFlags() bool {
 	allFlag := flag.Bool("all", false, "Runs rename, archive and sort at once")
 	monthsFlag := flag.Int("months", 4, "argument for archiver")
 	dryRunFlag := flag.Bool("dry-run", false, "runs program without execution")
-	dirFlag := flag.String("dir", ".", "sets path for features, instead of the working dir")
+	dirFlag := flag.String("dir", ".", "target directory")
 	flag.Parse()
 	if *versionFlag {
 		selfmanage.Showversion()

@@ -12,6 +12,18 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
+var specialLatinReplacer = strings.NewReplacer(
+	"Đ", "D", "đ", "d",
+	"Ł", "L", "ł", "l",
+	"Ø", "O", "ø", "o",
+	"Ŧ", "T", "ŧ", "t",
+	"Þ", "Th", "þ", "th",
+	"Ð", "D", "ð", "d",
+	"Æ", "AE", "æ", "ae",
+	"Œ", "OE", "œ", "oe",
+	"ß", "ss", "ẞ", "SS",
+)
+
 func Renamer(dryRun bool, path string) {
 	fileList, err := os.ReadDir(path)
 	if err != nil {
@@ -74,8 +86,9 @@ func Renamer(dryRun bool, path string) {
 	fmt.Printf("\033[32mRenamed %v files\033[0m, \033[33mskipped %v files\033[0m, \033[31mfailed %v files\033[0m\n", renamed, skipped, failed)
 }
 func removeDiacritics(s string) string {
+	replaced := specialLatinReplacer.Replace(s)
 	t := transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
-	result, _, err := transform.String(t, s)
+	result, _, err := transform.String(t, replaced)
 	if err != nil {
 		fmt.Println("Error while removing diacritics")
 		return s
