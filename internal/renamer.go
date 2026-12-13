@@ -27,7 +27,7 @@ var specialLatinReplacer = strings.NewReplacer(
 func Renamer(dryRun bool, path string) {
 	fileList, err := os.ReadDir(path)
 	if err != nil {
-		fmt.Println("Error: couldn't read contents of working directory")
+		fmt.Println("Error: couldn't read contents of directory")
 		return
 	}
 	existing := make(map[string]bool)

@@ -79,7 +79,7 @@ func handleFlags() bool {
 
 func getDir(path string) (filePath string, err error) {
 	if strings.TrimSpace(path) == "" {
-		return "", fmt.Errorf("no path passed\n")
+		return "", fmt.Errorf("no path passed")
 	}
 	absDir, err := filepath.Abs(path)
 	if err != nil {
@@ -94,7 +94,7 @@ func getDir(path string) (filePath string, err error) {
 		return "", err
 	}
 	if !info.IsDir() {
-		return "", fmt.Errorf("passed path %s is a path for file\n", realDir)
+		return "", fmt.Errorf("passed path %s is a path for file", realDir)
 	}
-	return absDir, nil
+	return realDir, nil
 }

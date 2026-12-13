@@ -11,7 +11,7 @@ import (
 func Sorter(dryRun bool, path string) {
 	fileList, err := os.ReadDir(path)
 	if err != nil {
-		fmt.Println("Error: couldn't read contents of working directory")
+		fmt.Println("Error: couldn't read contents of directory")
 		return
 	}
 	exeInfo := getExeInfo()
