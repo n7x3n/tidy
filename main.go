@@ -31,6 +31,7 @@ func handleFlags() bool {
 	monthsFlag := flag.Int("months", 4, "argument for archiver")
 	dryRunFlag := flag.Bool("dry-run", false, "runs program without execution")
 	dirFlag := flag.String("dir", ".", "target directory")
+	sortByCatFlag := flag.Bool("by-category", false, "Sort files by extension")
 	flag.Parse()
 	if *versionFlag {
 		selfmanage.Showversion()
@@ -55,7 +56,7 @@ func handleFlags() bool {
 	if *allFlag {
 		internal.Renamer(*dryRunFlag, path)
 		internal.Archiver(*monthsFlag, *dryRunFlag, path)
-		internal.Sorter(*dryRunFlag, path)
+		internal.Sorter(*dryRunFlag, path, *sortByCatFlag)
 		return true
 	}
 	var ran bool
@@ -68,7 +69,7 @@ func handleFlags() bool {
 		ran = true
 	}
 	if *sortFlag {
-		internal.Sorter(*dryRunFlag, path)
+		internal.Sorter(*dryRunFlag, path, *sortByCatFlag)
 		ran = true
 	}
 	if ran == true {

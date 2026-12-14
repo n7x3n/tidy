@@ -1,6 +1,8 @@
 package internal
 
 import (
+	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -8,7 +10,10 @@ import (
 	"strings"
 )
 
-func Sorter(dryRun bool, path string) {
+//go:embed categories.json
+var categoriesJSON []byte
+
+func Sorter(dryRun bool, path string, byCat bool) {
 	fileList, err := os.ReadDir(path)
 	if err != nil {
 		fmt.Println("Error: couldn't read contents of directory")
@@ -26,20 +31,26 @@ func Sorter(dryRun bool, path string) {
 		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
 			continue
 		}
-		//sanitizing extensions
-		ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(file.Name()), "."))
-		if ext == "" {
-			ext = "other"
+		var dir string
+		if byCat {
+			dir, err = sortByCategory(file)
+			if err != nil {
+				continue
+			}
+		} else {
+			dir = extensionSanitize(file)
 		}
-
-		targetDir := filepath.Join(path, ext)
+		//creates target directory
+		targetDir := filepath.Join(path, dir)
+		//creates old, existing path
 		oldPath := filepath.Join(path, file.Name())
+		//creates new path, where the file should move
 		newPath := filepath.Join(targetDir, file.Name())
 		//checking if a file already exists
 		// if it does - err == nil - file exists - skips moving
 		_, err = os.Lstat(newPath)
 		if err == nil {
-			fmt.Printf("Skipping %s: already exists in %s/\n", file.Name(), ext)
+			fmt.Printf("Skipping %s: already exists in %s/\n", file.Name(), dir)
 			skipped++
 			continue
 		}
@@ -49,14 +60,14 @@ func Sorter(dryRun bool, path string) {
 			continue
 		}
 		if dryRun {
-			shortPath := filepath.Join(ext, file.Name())
+			shortPath := filepath.Join(dir, file.Name())
 			fmt.Printf("%s -> %s\n", file.Name(), shortPath)
 			sorted++
 			continue
 		}
 		//creating it's dir
 		if err := os.MkdirAll(targetDir, 0755); err != nil {
-			fmt.Printf("Failed to create folder %s: %v\n", ext, err)
+			fmt.Printf("Failed to create folder %s: %v\n", dir, err)
 			failed++
 			continue
 		}
@@ -73,4 +84,35 @@ func Sorter(dryRun bool, path string) {
 		return
 	}
 	fmt.Printf("\033[32mSorted %v files\033[0m, \033[33mskipped %v files\033[0m, \033[31mfailed %v files\033[0m\n", sorted, skipped, failed)
+}
+func extensionSanitize(file os.DirEntry) string {
+	ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(file.Name()), "."))
+	if ext == "" {
+		ext = "other"
+	}
+	return ext
+}
+func sortByCategory(file os.DirEntry) (string, error) {
+	ext := extensionSanitize(file)
+	categoryMap, err := loadCategories()
+	if err != nil {
+		fmt.Printf("Error: %v", err)
+		return "", err
+	}
+	val, ok := categoryMap[ext]
+	if ok {
+		return val, nil
+	} else {
+		return "other", nil
+	}
+
+}
+func loadCategories() (map[string]string, error) {
+	var categories map[string]string
+	err := json.Unmarshal(categoriesJSON, &categories)
+	if err != nil {
+		fmt.Println("Error: loading categories has failed")
+		return nil, err
+	}
+	return categories, nil
 }
