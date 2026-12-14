@@ -12,17 +12,18 @@
 - archiving files older than 4 months(by default) or period by flag <i>--months=x</i>
 
 <b><u>FLAGS</u></b>
-<u>FLAG      | usage </u>
---rename  | renames files 
---sort    | sorts files into subdirectories
---docs    | opens documentation
---version | displays version of tidy
---update  | updates the whole program
---archive | archives all files older than 4 months into zip
---months= | specifies the amount of months for archiver feature
---all     | runs rename, archive and sort at once
---dry-run | prints out outcomes without execution
---dir=    | passes path to dir
+<u>FLAG          | usage </u>
+--rename      | renames files 
+--sort        | sorts files into subdirectories
+--docs        | opens documentation
+--version     | displays version of tidy
+--update      | updates the whole program
+--archive     | archives all files older than 4 months into zip
+--months=     | specifies the amount of months for archiver feature
+--all         | runs rename, archive and sort at once
+--dry-run     | prints out outcomes without execution
+--dir=        | passes path to dir
+--by-category | makes sorter sort by category (like "images")
 
 <b><u>EXAMPLES</u></b>
 <i>tidy --rename</i>          normalize filenames in current folder

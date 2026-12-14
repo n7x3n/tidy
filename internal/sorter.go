@@ -26,6 +26,14 @@ func Sorter(dryRun bool, path string, byCat bool) {
 	if dryRun {
 		fmt.Println("\033[4m\033[1mSorter:\033[0m")
 	}
+	var categoryMap map[string]string
+	if byCat {
+		categoryMap, err = loadCategories()
+		if err != nil {
+			fmt.Printf("Error: %v\n", err)
+			return
+		}
+	}
 	for _, file := range fileList {
 		//checking if a file is dir, symlink, executable or starts with .
 		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
@@ -33,10 +41,7 @@ func Sorter(dryRun bool, path string, byCat bool) {
 		}
 		var dir string
 		if byCat {
-			dir, err = sortByCategory(file)
-			if err != nil {
-				continue
-			}
+			dir = sortByCategory(file, categoryMap)
 		} else {
 			dir = extensionSanitize(file)
 		}
@@ -92,27 +97,28 @@ func extensionSanitize(file os.DirEntry) string {
 	}
 	return ext
 }
-func sortByCategory(file os.DirEntry) (string, error) {
+func sortByCategory(file os.DirEntry, categoryMap map[string]string) string {
 	ext := extensionSanitize(file)
-	categoryMap, err := loadCategories()
-	if err != nil {
-		fmt.Printf("Error: %v", err)
-		return "", err
-	}
 	val, ok := categoryMap[ext]
 	if ok {
-		return val, nil
+		return val
 	} else {
-		return "other", nil
+		return "other"
 	}
 
 }
 func loadCategories() (map[string]string, error) {
-	var categories map[string]string
-	err := json.Unmarshal(categoriesJSON, &categories)
+	var grouped map[string][]string
+	err := json.Unmarshal(categoriesJSON, &grouped)
 	if err != nil {
 		fmt.Println("Error: loading categories has failed")
 		return nil, err
+	}
+	categories := make(map[string]string)
+	for category, exts := range grouped {
+		for _, ext := range exts {
+			categories[strings.ToLower(ext)] = category
+		}
 	}
 	return categories, nil
 }
