@@ -32,6 +32,7 @@ func handleFlags() bool {
 	dryRunFlag := flag.Bool("dry-run", false, "runs program without execution")
 	dirFlag := flag.String("dir", ".", "target directory")
 	sortByCatFlag := flag.Bool("by-category", false, "Sort files by category")
+	sortByDateFlag := flag.Bool("by-date", false, "Sorts files into year/month categories")
 	flag.Parse()
 	if *versionFlag {
 		selfmanage.Showversion()
@@ -48,6 +49,11 @@ func handleFlags() bool {
 		selfmanage.NewVersionChecker()
 		return true
 	}
+	sortMode, err := getSortMode(*sortByCatFlag, *sortByDateFlag)
+	if err != nil {
+		fmt.Printf("Error: %v\n", err)
+		return true
+	}
 	path, err := getDir(*dirFlag)
 	if err != nil {
 		fmt.Printf("Error: %s\n", err)
@@ -56,7 +62,7 @@ func handleFlags() bool {
 	if *allFlag {
 		internal.Renamer(*dryRunFlag, path)
 		internal.Archiver(*monthsFlag, *dryRunFlag, path)
-		internal.Sorter(*dryRunFlag, path, *sortByCatFlag)
+		internal.Sorter(*dryRunFlag, path, sortMode)
 		return true
 	}
 	var ran bool
@@ -69,7 +75,7 @@ func handleFlags() bool {
 		ran = true
 	}
 	if *sortFlag {
-		internal.Sorter(*dryRunFlag, path, *sortByCatFlag)
+		internal.Sorter(*dryRunFlag, path, sortMode)
 		ran = true
 	}
 	if ran == true {
@@ -98,4 +104,21 @@ func getDir(path string) (filePath string, err error) {
 		return "", fmt.Errorf("passed path %s is a path for file", realDir)
 	}
 	return realDir, nil
+}
+
+func getSortMode(byCat, byDate bool) (string, error) {
+	count := 0
+	mode := "ext"
+	if byCat {
+		mode = "category"
+		count++
+	}
+	if byDate {
+		mode = "date"
+		count++
+	}
+	if count > 1 {
+		return mode, fmt.Errorf("2 or more sort modes passed")
+	}
+	return mode, nil
 }

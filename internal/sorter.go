@@ -13,7 +13,7 @@ import (
 //go:embed categories.json
 var categoriesJSON []byte
 
-func Sorter(dryRun bool, path string, byCat bool) {
+func Sorter(dryRun bool, path string, sortMode string) {
 	fileList, err := os.ReadDir(path)
 	if err != nil {
 		fmt.Println("Error: couldn't read contents of directory")
@@ -27,7 +27,7 @@ func Sorter(dryRun bool, path string, byCat bool) {
 		fmt.Println("\033[4m\033[1mSorter:\033[0m")
 	}
 	var categoryMap map[string]string
-	if byCat {
+	if sortMode == "category" {
 		categoryMap, err = loadCategories()
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
@@ -40,9 +40,17 @@ func Sorter(dryRun bool, path string, byCat bool) {
 			continue
 		}
 		var dir string
-		if byCat {
+		switch sortMode {
+		case "category":
 			dir = sortByCategory(file, categoryMap)
-		} else {
+		case "date":
+			dir, err = sortByDate(file)
+			if err != nil {
+				fmt.Printf("Error: %v\n", err)
+				failed++
+				continue
+			}
+		default:
 			dir = extensionSanitize(file)
 		}
 		//creates target directory
@@ -97,6 +105,8 @@ func extensionSanitize(file os.DirEntry) string {
 	}
 	return ext
 }
+
+// helpers for sorting by category
 func sortByCategory(file os.DirEntry, categoryMap map[string]string) string {
 	ext := extensionSanitize(file)
 	val, ok := categoryMap[ext]
@@ -121,4 +131,12 @@ func loadCategories() (map[string]string, error) {
 		}
 	}
 	return categories, nil
+}
+
+func sortByDate(file os.DirEntry) (string, error) {
+	fileData, err := file.Info()
+	if err != nil {
+		return "", err
+	}
+	return fileData.ModTime().Format("2006-01"), nil
 }
