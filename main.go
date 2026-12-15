@@ -33,6 +33,7 @@ func handleFlags() bool {
 	dirFlag := flag.String("dir", ".", "target directory")
 	sortByCatFlag := flag.Bool("by-category", false, "Sort files by category")
 	sortByDateFlag := flag.Bool("by-date", false, "Sorts files into year/month categories")
+	sortBySizeFlag := flag.Bool("by-size", false, "sorts files by size")
 	flag.Parse()
 	if *versionFlag {
 		selfmanage.Showversion()
@@ -49,7 +50,7 @@ func handleFlags() bool {
 		selfmanage.NewVersionChecker()
 		return true
 	}
-	sortMode, err := getSortMode(*sortByCatFlag, *sortByDateFlag)
+	sortMode, err := getSortMode(*sortByCatFlag, *sortByDateFlag, *sortBySizeFlag)
 	if err != nil {
 		fmt.Printf("Error: %v\n", err)
 		return true
@@ -106,7 +107,7 @@ func getDir(path string) (filePath string, err error) {
 	return realDir, nil
 }
 
-func getSortMode(byCat, byDate bool) (string, error) {
+func getSortMode(byCat, byDate, bySize bool) (string, error) {
 	count := 0
 	mode := "ext"
 	if byCat {
@@ -115,6 +116,10 @@ func getSortMode(byCat, byDate bool) (string, error) {
 	}
 	if byDate {
 		mode = "date"
+		count++
+	}
+	if bySize {
+		mode = "size"
 		count++
 	}
 	if count > 1 {

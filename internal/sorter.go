@@ -50,6 +50,13 @@ func Sorter(dryRun bool, path string, sortMode string) {
 				failed++
 				continue
 			}
+		case "size":
+			dir, err = sortBySize(file)
+			if err != nil {
+				fmt.Printf("Error: %v\n", err)
+				failed++
+				continue
+			}
 		default:
 			dir = extensionSanitize(file)
 		}
@@ -139,4 +146,24 @@ func sortByDate(file os.DirEntry) (string, error) {
 		return "", err
 	}
 	return fileData.ModTime().Format("2006-01"), nil
+}
+func sortBySize(file os.DirEntry) (string, error) {
+	fileData, err := file.Info()
+	if err != nil {
+		return "", err
+	}
+	//if bigger than 1 GB
+	if fileData.Size() >= 1024*1024*1024 {
+		return "large", nil
+	} else
+	//if bigger than 100 MB
+	if fileData.Size() >= 1024*1024*100 {
+		return "medium", nil
+	} else
+	//if bigger than 1 MB
+	if fileData.Size() >= 1024*1024 {
+		return "small", nil
+	}
+	//if smaller than 1 MB
+	return "tiny", nil
 }
