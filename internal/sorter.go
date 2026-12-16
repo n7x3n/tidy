@@ -46,8 +46,8 @@ func Sorter(dryRun bool, path string, sortMode string) {
 		}
 		var dir string
 		switch sortMode {
-		case "category":
-			dir = sortByCategory(file, categoryMap)
+		case "ext":
+			dir = extensionSanitize(file)
 		case "date":
 			dir, err = sortByDate(file)
 			if err != nil {
@@ -70,7 +70,7 @@ func Sorter(dryRun bool, path string, sortMode string) {
 			}
 			dir = prefix
 		default:
-			dir = extensionSanitize(file)
+			dir = sortByCategory(file, categoryMap)
 		}
 		//creates target directory
 		targetDir := filepath.Join(path, dir)

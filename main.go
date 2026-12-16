@@ -22,7 +22,7 @@ func main() {
 
 func handleFlags() bool {
 	renameFlag := flag.Bool("rename", false, "renames files in current dir")
-	sortFlag := flag.Bool("sort", false, "sorts files subdir based on file ext")
+	sortFlag := flag.Bool("sort", false, "sorts files into directories (default: by category)")
 	docsFlag := flag.Bool("docs", false, "prints help docs to the screen")
 	versionFlag := flag.Bool("version", false, "prints version of tidy")
 	updateFlag := flag.Bool("update", false, "Updates tidy to newest version")
@@ -31,7 +31,7 @@ func handleFlags() bool {
 	monthsFlag := flag.Int("months", 4, "argument for archiver")
 	dryRunFlag := flag.Bool("dry-run", false, "runs program without execution")
 	dirFlag := flag.String("dir", ".", "target directory")
-	sortByCatFlag := flag.Bool("by-category", false, "Sort files by category")
+	sortByExtFlag := flag.Bool("by-ext", false, "Sort files by file extension")
 	sortByDateFlag := flag.Bool("by-date", false, "Sorts files into year/month categories")
 	sortBySizeFlag := flag.Bool("by-size", false, "sorts files by size")
 	sortByPrefixflag := flag.Bool("by-prefix", false, "sorts files by prefix")
@@ -51,7 +51,7 @@ func handleFlags() bool {
 		selfmanage.NewVersionChecker()
 		return true
 	}
-	sortMode, err := getSortMode(*sortByCatFlag, *sortByDateFlag, *sortBySizeFlag, *sortByPrefixflag)
+	sortMode, err := getSortMode(*sortByExtFlag, *sortByDateFlag, *sortBySizeFlag, *sortByPrefixflag)
 	if err != nil {
 		fmt.Printf("Error: %v\n", err)
 		return true
@@ -108,11 +108,11 @@ func getDir(path string) (filePath string, err error) {
 	return realDir, nil
 }
 
-func getSortMode(byCat, byDate, bySize, byPrefix bool) (string, error) {
+func getSortMode(byExt, byDate, bySize, byPrefix bool) (string, error) {
 	count := 0
-	mode := "ext"
-	if byCat {
-		mode = "category"
+	mode := "category"
+	if byExt {
+		mode = "ext"
 		count++
 	}
 	if byDate {

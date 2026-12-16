@@ -4,28 +4,39 @@
 <b>It is strongly recommended that the executable is renamed to <i>tidy</i></b>
 
 <b><u>FEATURES</u></b>
-- sorting files into directories based on their file extensions
+- sorting files into directories by category (or extension, size, date, prefix)
 - renaming files
     - replacing spaces with hyphens
     - lowering all characters
     - removing diacritics
 - archiving files older than 4 months(by default) or period by flag <i>--months=x</i>
 
-<b><u>FLAGS</u></b>
+<b><u>ACTIONS</u></b>
 <u>FLAG          | usage </u>
 --rename      | renames files 
 --sort        | sorts files into subdirectories
---docs        | opens documentation
+--archive     | archives all files older than 4 months into zip
+--all         | runs rename, archive and sort at once
+
+<b><u>SORT MODIFIERS</u></b> (used with <i>--sort</i> or <i>--all</i>)
+<u>FLAG          | usage </u>
+--by-ext      | sort by file extension (jpg/, pdf/)
+--by-size     | sort by size (tiny/, small/, medium/, large/)
+--by-date     | sort by yyyy-mm subdirectories (2022-12/, 2025-03/)
+--by-prefix   | sort by shared prefix before -, _, or space (mat/, fyz/)
+
+<b><u>OPTIONS & APP</u></b>
+<u>FLAG          | usage </u>
 --version     | displays version of tidy
 --update      | updates the whole program
---archive     | archives all files older than 4 months into zip
---months=     | specifies the amount of months for archiver feature
---all         | runs rename, archive and sort at once
+--docs        | opens documentation
 --dry-run     | prints out outcomes without execution
 --dir=        | passes path to dir
---by-category | makes sorter sort by category (like "images")
+--months=     | specifies the age of files for archiver
 
 <b><u>EXAMPLES</u></b>
-<i>tidy --rename</i>          normalize filenames in current folder
-<i>tidy --sort</i>            sort files into extension folders
-<i>tidy --rename --sort</i>   rename first, then sort
+<i>tidy --rename</i>                       normalize filenames in current folder
+<i>tidy --sort</i>                         sort files into category folders
+<i>tidy --rename --sort</i>                rename first, then sort
+<i>tidy --sort --by-prefix --dry-run</i>   shows what would a prefix sort look like
+<i>tidy --dir=./Downloads --all</i>        renames, archives and sorts files in Downloads
