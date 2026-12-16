@@ -192,6 +192,13 @@ func extractPrefix(file os.DirEntry) string {
 func countPrefixes(filelist []os.DirEntry, exeInfo os.FileInfo) map[string]int {
 	counts := make(map[string]int)
 	for _, file := range filelist {
+		//if there is a directory that isn't dotted
+		//it could be a dir from an already used prefix
+		//adds one
+		if file.IsDir() && !strings.HasPrefix(file.Name(), ".") {
+			counts[strings.ToLower(file.Name())]++
+			continue
+		}
 		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
 			continue
 		}
