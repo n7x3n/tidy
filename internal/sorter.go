@@ -34,6 +34,11 @@ func Sorter(dryRun bool, path string, sortMode string) {
 			return
 		}
 	}
+	var prefixCounts map[string]int
+	if sortMode == "prefix" {
+		prefixCounts = countPrefixes(fileList, exeInfo)
+	}
+	//countPrefixes
 	for _, file := range fileList {
 		//checking if a file is dir, symlink, executable or starts with .
 		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
@@ -57,6 +62,13 @@ func Sorter(dryRun bool, path string, sortMode string) {
 				failed++
 				continue
 			}
+		case "prefix":
+			prefix := extractPrefix(file)
+			if prefixCounts[prefix] < 2 {
+				skipped++
+				continue
+			}
+			dir = prefix
 		default:
 			dir = extensionSanitize(file)
 		}
@@ -166,4 +178,27 @@ func sortBySize(file os.DirEntry) (string, error) {
 	}
 	//if smaller than 1 MB
 	return "tiny", nil
+}
+
+func extractPrefix(file os.DirEntry) string {
+	name := strings.TrimSuffix(file.Name(), filepath.Ext(file.Name()))
+	prefixCount := strings.IndexAny(name, "-_ ")
+	if prefixCount <= 0 {
+		return ""
+	}
+	prefix := name[:prefixCount]
+	return strings.ToLower(prefix)
+}
+func countPrefixes(filelist []os.DirEntry, exeInfo os.FileInfo) map[string]int {
+	counts := make(map[string]int)
+	for _, file := range filelist {
+		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
+			continue
+		}
+		prefix := extractPrefix(file)
+		if prefix != "" {
+			counts[prefix]++
+		}
+	}
+	return counts
 }
