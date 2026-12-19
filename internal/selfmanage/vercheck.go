@@ -187,7 +187,7 @@ func NewVersionChecker() {
 	latestTag, err := VersionCheck()
 	if err == nil {
 		if latestTag.TagName != CurrentVersion {
-			fmt.Printf("New version available: %s, you can download it here: https://github.com/n7x3n/tidy/releases/\nOr use '--update' flag\n", latestTag.TagName)
+			fmt.Printf("New version available: %s, you can download it here: https://github.com/n7x3n/tidy/releases/\nOr run 'tidy update'\n", latestTag.TagName)
 		}
 	}
 }

@@ -12,13 +12,15 @@
 - archiving files older than 4 months(by default) or period by flag <i>--months=x</i>
 
 <b><u>ACTIONS</u></b>
-<u>FLAG          | usage </u>
---rename      | renames files 
---sort        | sorts files into subdirectories
---archive     | archives all files older than 4 months into zip
---all         | runs rename, archive and sort at once
+<u>argument      | usage </u>
+rename        | renames files 
+sort          | sorts files into subdirectories
+archive       | archives all files older than 4 months into zip
+all           | runs rename, archive and sort at once
+update        | updates the whole program
+docs          | opens documentation
 
-<b><u>SORT MODIFIERS</u></b> (used with <i>--sort</i> or <i>--all</i>)
+<b><u>SORT MODIFIERS</u></b> (used with <i>sort</i> or <i>all</i>)
 <u>FLAG          | usage </u>
 --by-ext      | sort by file extension (jpg/, pdf/)
 --by-size     | sort by size (tiny/, small/, medium/, large/)
@@ -28,15 +30,13 @@
 <b><u>OPTIONS & APP</u></b>
 <u>FLAG          | usage </u>
 --version     | displays version of tidy
---update      | updates the whole program
---docs        | opens documentation
 --dry-run     | prints out outcomes without execution
 --dir=        | passes path to dir
 --months=     | specifies the age of files for archiver
 
 <b><u>EXAMPLES</u></b>
-<i>tidy --rename</i>                       normalize filenames in current folder
-<i>tidy --sort</i>                         sort files into category folders
-<i>tidy --rename --sort</i>                rename first, then sort
-<i>tidy --sort --by-prefix --dry-run</i>   shows what would a prefix sort look like
-<i>tidy --dir=./Downloads --all</i>        renames, archives and sorts files in Downloads
+<i>tidy rename</i>                       normalize filenames in current folder
+<i>tidy sort</i>                         sort files into category folders
+<i>tidy rename && tidy sort</i>          rename first, then sort
+<i>tidy sort --by-prefix --dry-run</i>   shows what would a prefix sort look like
+<i>tidy all --dir=./Downloads </i>       renames, archives and sorts files in Downloads

@@ -14,76 +14,92 @@ import (
 
 func main() {
 	selfmanage.WinOldPurger()
-	if handleFlags() {
-		return
-	}
-	fmt.Println("No flags passed. Exiting...")
+	handleArgs()
 }
 
-func handleFlags() bool {
-	renameFlag := flag.Bool("rename", false, "renames files in current dir")
-	sortFlag := flag.Bool("sort", false, "sorts files into directories (default: by category)")
-	docsFlag := flag.Bool("docs", false, "prints help docs to the screen")
-	versionFlag := flag.Bool("version", false, "prints version of tidy")
-	updateFlag := flag.Bool("update", false, "Updates tidy to newest version")
-	archiveFlag := flag.Bool("archive", false, "archives files older than 4 months into zip")
-	allFlag := flag.Bool("all", false, "Runs rename, archive and sort at once")
-	monthsFlag := flag.Int("months", 4, "argument for archiver")
-	dryRunFlag := flag.Bool("dry-run", false, "runs program without execution")
-	dirFlag := flag.String("dir", ".", "target directory")
-	sortByExtFlag := flag.Bool("by-ext", false, "Sort files by file extension")
-	sortByDateFlag := flag.Bool("by-date", false, "Sorts files into year/month categories")
-	sortBySizeFlag := flag.Bool("by-size", false, "sorts files by size")
-	sortByPrefixflag := flag.Bool("by-prefix", false, "sorts files by prefix")
-	flag.Parse()
-	if *versionFlag {
-		selfmanage.Showversion()
-		selfmanage.NewVersionChecker()
-		return true
+func handleArgs() {
+	if len(os.Args) < 2 {
+		fmt.Println("No command passed. Run 'tidy docs' for help")
+		return
 	}
-	if *updateFlag {
-		if selfmanage.UpdateCheck() {
-			return true
+	switch os.Args[1] {
+	case "rename":
+		fs := flag.NewFlagSet("rename", flag.ExitOnError)
+		dryRunFlag := fs.Bool("dry-run", false, "preview without modifying files")
+		dirFlag := fs.String("dir", ".", "target directory")
+		fs.Parse(os.Args[2:])
+		path, err := getDir(*dirFlag)
+		if err != nil {
+			fmt.Printf("Error: %s\n", err)
+			return
 		}
-	}
-	if *docsFlag {
+		internal.Renamer(*dryRunFlag, path)
+	case "sort":
+		fs := flag.NewFlagSet("sort", flag.ExitOnError)
+		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
+		dirFlag := fs.String("dir", ".", "target directory")
+		sortByExtFlag := fs.Bool("by-ext", false, "Sort files by file extension")
+		sortByDateFlag := fs.Bool("by-date", false, "Sorts files into year/month categories")
+		sortBySizeFlag := fs.Bool("by-size", false, "sorts files by size")
+		sortByPrefixflag := fs.Bool("by-prefix", false, "sorts files by prefix")
+		fs.Parse(os.Args[2:])
+		path, err := getDir(*dirFlag)
+		if err != nil {
+			fmt.Printf("Error: %s\n", err)
+			return
+		}
+		sortMode, err := getSortMode(*sortByExtFlag, *sortByDateFlag, *sortBySizeFlag, *sortByPrefixflag)
+		if err != nil {
+			fmt.Printf("Error: %v\n", err)
+			return
+		}
+		internal.Sorter(*dryRunFlag, path, sortMode)
+	case "archive":
+		fs := flag.NewFlagSet("archive", flag.ExitOnError)
+		monthsFlag := fs.Int("months", 4, "argument for archiver")
+		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
+		dirFlag := fs.String("dir", ".", "target directory")
+		fs.Parse(os.Args[2:])
+		path, err := getDir(*dirFlag)
+		if err != nil {
+			fmt.Printf("Error: %s\n", err)
+			return
+		}
+		internal.Archiver(*monthsFlag, *dryRunFlag, path)
+	case "all":
+		fs := flag.NewFlagSet("all", flag.ExitOnError)
+		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
+		dirFlag := fs.String("dir", ".", "target directory")
+		monthsFlag := fs.Int("months", 4, "argument for archiver")
+		sortByExtFlag := fs.Bool("by-ext", false, "Sort files by file extension")
+		sortByDateFlag := fs.Bool("by-date", false, "Sorts files into year/month categories")
+		sortBySizeFlag := fs.Bool("by-size", false, "sorts files by size")
+		sortByPrefixflag := fs.Bool("by-prefix", false, "sorts files by prefix")
+		fs.Parse(os.Args[2:])
+		path, err := getDir(*dirFlag)
+		if err != nil {
+			fmt.Printf("Error: %s\n", err)
+			return
+		}
+		sortMode, err := getSortMode(*sortByExtFlag, *sortByDateFlag, *sortBySizeFlag, *sortByPrefixflag)
+		if err != nil {
+			fmt.Printf("Error: %v\n", err)
+			return
+		}
+		internal.Renamer(*dryRunFlag, path)
+		internal.Archiver(*monthsFlag, *dryRunFlag, path)
+		internal.Sorter(*dryRunFlag, path, sortMode)
+	case "docs":
 		docs.PrintDocs()
 		selfmanage.NewVersionChecker()
-		return true
+	case "update":
+		selfmanage.UpdateCheck()
+	case "--version", "-version", "-v":
+		selfmanage.Showversion()
+		selfmanage.NewVersionChecker()
+	default:
+		fmt.Printf("Unknown command: %s\nRun 'tidy docs' for help\n", os.Args[1])
 	}
-	sortMode, err := getSortMode(*sortByExtFlag, *sortByDateFlag, *sortBySizeFlag, *sortByPrefixflag)
-	if err != nil {
-		fmt.Printf("Error: %v\n", err)
-		return true
-	}
-	path, err := getDir(*dirFlag)
-	if err != nil {
-		fmt.Printf("Error: %s\n", err)
-		return true
-	}
-	if *allFlag {
-		internal.Renamer(*dryRunFlag, path)
-		internal.Archiver(*monthsFlag, *dryRunFlag, path)
-		internal.Sorter(*dryRunFlag, path, sortMode)
-		return true
-	}
-	var ran bool
-	if *renameFlag {
-		internal.Renamer(*dryRunFlag, path)
-		ran = true
-	}
-	if *archiveFlag {
-		internal.Archiver(*monthsFlag, *dryRunFlag, path)
-		ran = true
-	}
-	if *sortFlag {
-		internal.Sorter(*dryRunFlag, path, sortMode)
-		ran = true
-	}
-	if ran == true {
-		return true
-	}
-	return false
 }
 
 func getDir(path string) (filePath string, err error) {
