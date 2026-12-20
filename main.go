@@ -89,6 +89,17 @@ func handleArgs() {
 		internal.Renamer(*dryRunFlag, path)
 		internal.Archiver(*monthsFlag, *dryRunFlag, path)
 		internal.Sorter(*dryRunFlag, path, sortMode)
+	case "clean-empty":
+		fs := flag.NewFlagSet("clean-empty", flag.ExitOnError)
+		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
+		dirFlag := fs.String("dir", ".", "target directory")
+		fs.Parse(os.Args[2:])
+		path, err := getDir(*dirFlag)
+		if err != nil {
+			fmt.Printf("Error: %v\n", err)
+			return
+		}
+		internal.EmptyDirRemover(path, *dryRunFlag)
 	case "docs":
 		docs.PrintDocs()
 		selfmanage.NewVersionChecker()

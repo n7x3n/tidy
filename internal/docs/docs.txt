@@ -16,6 +16,7 @@
 rename        | renames files 
 sort          | sorts files into subdirectories
 archive       | archives all files older than 4 months into zip
+clean-empty   | prunes empty directories
 all           | runs rename, archive and sort at once
 update        | updates the whole program
 docs          | opens documentation
