@@ -12,6 +12,15 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
+type RenameOptions struct {
+	DryRun     bool
+	Path       string
+	ReplaceOld string
+	ReplaceNew string
+	Prefix     string
+	Suffix     string
+}
+
 var specialLatinReplacer = strings.NewReplacer(
 	"Đ", "D", "đ", "d",
 	"Ł", "L", "ł", "l",
@@ -24,8 +33,8 @@ var specialLatinReplacer = strings.NewReplacer(
 	"ß", "ss", "ẞ", "SS",
 )
 
-func Renamer(dryRun bool, path string) {
-	fileList, err := os.ReadDir(path)
+func Renamer(opts RenameOptions) {
+	fileList, err := os.ReadDir(opts.Path)
 	if err != nil {
 		fmt.Println("Error: couldn't read contents of directory")
 		return
@@ -38,22 +47,35 @@ func Renamer(dryRun bool, path string) {
 	renamed := 0
 	skipped := 0
 	failed := 0
-	if dryRun {
+	if opts.DryRun {
 		fmt.Println("\033[4m\033[1mRenamer:\033[0m")
 	}
+	hasModifiers := opts.ReplaceOld != "" || opts.Prefix != "" || opts.Suffix != ""
 	for _, file := range fileList {
 		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
 			continue
 		}
 		name := file.Name()
-		lowerName := strings.ToLower(name)
-		noSpaceName := strings.ReplaceAll(lowerName, " ", "-")
-		for strings.Contains(noSpaceName, "--") {
-			noSpaceName = strings.ReplaceAll(noSpaceName, "--", "-")
+		var finalName string
+		if !hasModifiers {
+			lowerName := strings.ToLower(name)
+			noSpaceName := strings.ReplaceAll(lowerName, " ", "-")
+			for strings.Contains(noSpaceName, "--") {
+				noSpaceName = strings.ReplaceAll(noSpaceName, "--", "-")
+			}
+			finalName = removeDiacritics(noSpaceName)
+		} else {
+			finalName = name
+			if opts.ReplaceOld != "" {
+				finalName, err = stringReplacer(name, opts.ReplaceOld, opts.ReplaceNew)
+				if err != nil {
+					skipped++
+					continue
+				}
+			}
 		}
-		finalName := removeDiacritics(noSpaceName)
-		oldPath := filepath.Join(path, name)
-		newPath := filepath.Join(path, finalName)
+		oldPath := filepath.Join(opts.Path, name)
+		newPath := filepath.Join(opts.Path, finalName)
 		if oldPath == newPath {
 			skipped++
 			continue
@@ -63,7 +85,7 @@ func Renamer(dryRun bool, path string) {
 			skipped++
 			continue
 		}
-		if dryRun {
+		if opts.DryRun {
 			fmt.Printf("%s -> %s\n", name, finalName)
 			existing[finalName] = true
 			renamed++
@@ -79,7 +101,7 @@ func Renamer(dryRun bool, path string) {
 		existing[finalName] = true
 		renamed++
 	}
-	if dryRun {
+	if opts.DryRun {
 		fmt.Printf("Program would:\n\033[32mRename %v files\033[0m, \033[33mskip %v files\033[0m\n", renamed, skipped)
 		return
 	}
@@ -94,4 +116,14 @@ func removeDiacritics(s string) string {
 		return s
 	}
 	return result
+}
+
+func stringReplacer(name, oldStr, newStr string) (string, error) {
+	ext := filepath.Ext(name)
+	base := strings.TrimSuffix(name, ext)
+	newBase := strings.ReplaceAll(base, oldStr, newStr)
+	if newBase == "" {
+		return name, fmt.Errorf("Error: remaining name is empty")
+	}
+	return newBase + ext, nil
 }

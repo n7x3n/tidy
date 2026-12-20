@@ -27,13 +27,31 @@ func handleArgs() {
 		fs := flag.NewFlagSet("rename", flag.ExitOnError)
 		dryRunFlag := fs.Bool("dry-run", false, "preview without modifying files")
 		dirFlag := fs.String("dir", ".", "target directory")
+		replacerFlag := fs.String("replace", "", "replaces old string with new one (old:new)")
 		fs.Parse(os.Args[2:])
 		path, err := getDir(*dirFlag)
 		if err != nil {
 			fmt.Printf("Error: %s\n", err)
 			return
 		}
-		internal.Renamer(*dryRunFlag, path)
+		opts := internal.RenameOptions{
+			DryRun: *dryRunFlag,
+			Path:   path,
+		}
+		if *replacerFlag != "" {
+			oldStr, newStr, found := strings.Cut(*replacerFlag, ":")
+			if !found || oldStr == "" {
+				fmt.Println("Error: --replace must be in format old:new")
+				return
+			}
+			if strings.ContainsAny(newStr, "/\\") {
+				fmt.Printf("Error: new string %s contains slashes\n", newStr)
+				return
+			}
+			opts.ReplaceOld = oldStr
+			opts.ReplaceNew = newStr
+		}
+		internal.Renamer(opts)
 	case "sort":
 		fs := flag.NewFlagSet("sort", flag.ExitOnError)
 		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
@@ -77,6 +95,7 @@ func handleArgs() {
 		sortBySizeFlag := fs.Bool("by-size", false, "sorts files by size")
 		sortByPrefixflag := fs.Bool("by-prefix", false, "sorts files by prefix")
 		keepFlag := fs.Bool("keep", false, "keeps archived files")
+		replacerFlag := fs.String("replace", "", "replaces old string with new one (old:new)")
 		fs.Parse(os.Args[2:])
 		path, err := getDir(*dirFlag)
 		if err != nil {
@@ -88,7 +107,24 @@ func handleArgs() {
 			fmt.Printf("Error: %v\n", err)
 			return
 		}
-		internal.Renamer(*dryRunFlag, path)
+		opts := internal.RenameOptions{
+			DryRun: *dryRunFlag,
+			Path:   path,
+		}
+		if *replacerFlag != "" {
+			oldStr, newStr, found := strings.Cut(*replacerFlag, ":")
+			if !found || oldStr == "" {
+				fmt.Println("Error: --replace must be in format old:new")
+				return
+			}
+			if strings.ContainsAny(newStr, "/\\") {
+				fmt.Printf("Error: new string %s contains slashes\n", newStr)
+				return
+			}
+			opts.ReplaceOld = oldStr
+			opts.ReplaceNew = newStr
+		}
+		internal.Renamer(opts)
 		internal.Archiver(*monthsFlag, *dryRunFlag, path, *keepFlag)
 		internal.Sorter(*dryRunFlag, path, sortMode)
 	case "clean-empty":
