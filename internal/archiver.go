@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func Archiver(months int, dryRun bool, path string) {
+func Archiver(months int, dryRun bool, path string, keepFiles bool) {
 	fileList, err := os.ReadDir(path)
 	if err != nil {
 		fmt.Println("Error: couldn't read contents of directory")
@@ -137,10 +137,12 @@ func Archiver(months int, dryRun bool, path string) {
 		os.Remove(tmpZipPath)
 		return
 	}
-	for _, file := range archivedFiles {
-		err := os.Remove(file)
-		if err != nil {
-			fmt.Printf("Error: couldn't remove file %s %v\n", file, err)
+	if !keepFiles {
+		for _, file := range archivedFiles {
+			err := os.Remove(file)
+			if err != nil {
+				fmt.Printf("Error: couldn't remove file %s %v\n", file, err)
+			}
 		}
 	}
 	fmt.Printf("\033[32mArchived %d files\033[0m into \033[3m\033[4m%s\033[0m, \033[33mskipped %d\033[0m, \033[31mfailed %d\033[0m\n", len(archivedFiles), zipName,

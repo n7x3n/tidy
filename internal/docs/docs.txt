@@ -35,6 +35,7 @@ docs          | opens documentation
 --dry-run     | prints out outcomes without execution
 --dir=        | passes path to dir
 --months=     | specifies the age of files for archiver
+--keep        | keeps original files after archiving
 
 <b><u>EXAMPLES</u></b>
 <i>tidy rename</i>                       normalize filenames in current folder

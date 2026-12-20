@@ -59,13 +59,14 @@ func handleArgs() {
 		monthsFlag := fs.Int("months", 4, "argument for archiver")
 		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
 		dirFlag := fs.String("dir", ".", "target directory")
+		keepFlag := fs.Bool("keep", false, "keeps archived files")
 		fs.Parse(os.Args[2:])
 		path, err := getDir(*dirFlag)
 		if err != nil {
 			fmt.Printf("Error: %s\n", err)
 			return
 		}
-		internal.Archiver(*monthsFlag, *dryRunFlag, path)
+		internal.Archiver(*monthsFlag, *dryRunFlag, path, *keepFlag)
 	case "all":
 		fs := flag.NewFlagSet("all", flag.ExitOnError)
 		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
@@ -75,6 +76,7 @@ func handleArgs() {
 		sortByDateFlag := fs.Bool("by-date", false, "Sorts files into year/month categories")
 		sortBySizeFlag := fs.Bool("by-size", false, "sorts files by size")
 		sortByPrefixflag := fs.Bool("by-prefix", false, "sorts files by prefix")
+		keepFlag := fs.Bool("keep", false, "keeps archived files")
 		fs.Parse(os.Args[2:])
 		path, err := getDir(*dirFlag)
 		if err != nil {
@@ -87,7 +89,7 @@ func handleArgs() {
 			return
 		}
 		internal.Renamer(*dryRunFlag, path)
-		internal.Archiver(*monthsFlag, *dryRunFlag, path)
+		internal.Archiver(*monthsFlag, *dryRunFlag, path, *keepFlag)
 		internal.Sorter(*dryRunFlag, path, sortMode)
 	case "clean-empty":
 		fs := flag.NewFlagSet("clean-empty", flag.ExitOnError)
