@@ -47,7 +47,7 @@ func Sorter(dryRun bool, path string, sortMode string) {
 		var dir string
 		switch sortMode {
 		case "ext":
-			dir = extensionSanitize(file)
+			dir = ExtensionSanitize(file)
 		case "date":
 			dir, err = sortByDate(file)
 			if err != nil {
@@ -117,7 +117,7 @@ func Sorter(dryRun bool, path string, sortMode string) {
 	}
 	fmt.Printf("\033[32mSorted %v files\033[0m, \033[33mskipped %v files\033[0m, \033[31mfailed %v files\033[0m\n", sorted, skipped, failed)
 }
-func extensionSanitize(file os.DirEntry) string {
+func ExtensionSanitize(file os.DirEntry) string {
 	ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(file.Name()), "."))
 	if ext == "" {
 		ext = "other"
@@ -127,7 +127,7 @@ func extensionSanitize(file os.DirEntry) string {
 
 // helpers for sorting by category
 func sortByCategory(file os.DirEntry, categoryMap map[string]string) string {
-	ext := extensionSanitize(file)
+	ext := ExtensionSanitize(file)
 	val, ok := categoryMap[ext]
 	if ok {
 		return val

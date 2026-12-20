@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 func EmptyDirRemover(path string, dryRun bool) {
@@ -87,4 +88,60 @@ func cleanSubDir(path string, deletedDirs *[]string, dryRun bool) bool {
 		return false
 	}
 	return true
+}
+
+func JunkCleaner(path string, dryRun bool) {
+	fileList, err := os.ReadDir(path)
+	if err != nil {
+		fmt.Printf("Error: %v\n", err)
+		return
+	}
+	var failed, skipped, removed int
+	exeInfo := getExeInfo()
+	for _, file := range fileList {
+		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
+			continue
+		}
+		var isJunk bool
+		fileMetadata, err := file.Info()
+		if err != nil {
+			fmt.Printf("Error: %v\n", err)
+			failed++
+			continue
+		}
+		ext := ExtensionSanitize(file)
+		switch ext {
+		case "crdownload", "part", "opdownload", "download":
+			if time.Since(fileMetadata.ModTime()) >= 12*time.Hour {
+				isJunk = true
+			} else {
+				skipped++
+				continue
+			}
+		}
+		if fileMetadata.Size() == 0 && !strings.EqualFold(file.Name(), "__init__.py") && time.Since(fileMetadata.ModTime()) >= 1*time.Hour {
+			isJunk = true
+		}
+
+		if isJunk {
+			if dryRun {
+				fmt.Printf("Would remove: %v\n", file.Name())
+				removed++
+			} else {
+				err := os.Remove(filepath.Join(path, file.Name()))
+				if err != nil {
+					failed++
+					continue
+				}
+				removed++
+			}
+		} else {
+			skipped++
+		}
+	}
+	if dryRun {
+		fmt.Printf("Program would:\n\033[32mRemove %v files\033[0m, \033[33mskip %v files\033[0m\n", removed, skipped)
+		return
+	}
+	fmt.Printf("\033[32mRemoved %v files\033[0m, \033[33mskipped %v files\033[0m, \033[31mfailed %v files\033[0m\n", removed, skipped, failed)
 }
