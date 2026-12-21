@@ -67,11 +67,17 @@ func Renamer(opts RenameOptions) {
 		} else {
 			finalName = name
 			if opts.ReplaceOld != "" {
-				finalName, err = stringReplacer(name, opts.ReplaceOld, opts.ReplaceNew)
+				finalName, err = stringReplacer(finalName, opts.ReplaceOld, opts.ReplaceNew)
 				if err != nil {
 					skipped++
 					continue
 				}
+			}
+			if opts.Prefix != "" {
+				finalName = prefixAdder(finalName, opts.Prefix)
+			}
+			if opts.Suffix != "" {
+				finalName = suffixAdder(finalName, opts.Suffix)
 			}
 		}
 		oldPath := filepath.Join(opts.Path, name)
@@ -126,4 +132,18 @@ func stringReplacer(name, oldStr, newStr string) (string, error) {
 		return name, fmt.Errorf("Error: remaining name is empty")
 	}
 	return newBase + ext, nil
+}
+func prefixAdder(name, prefix string) string {
+	if strings.HasSuffix(prefix, "_") || strings.HasSuffix(prefix, "-") || strings.HasSuffix(prefix, " ") {
+		return prefix + name
+	}
+	return prefix + "-" + name
+}
+func suffixAdder(name, suffix string) string {
+	ext := filepath.Ext(name)
+	base := strings.TrimSuffix(name, ext)
+	if strings.HasPrefix(suffix, " ") || strings.HasPrefix(suffix, "-") || strings.HasPrefix(suffix, "_") {
+		return base + suffix + ext
+	}
+	return base + "-" + suffix + ext
 }

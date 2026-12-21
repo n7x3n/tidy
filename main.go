@@ -28,6 +28,8 @@ func handleArgs() {
 		dryRunFlag := fs.Bool("dry-run", false, "preview without modifying files")
 		dirFlag := fs.String("dir", ".", "target directory")
 		replacerFlag := fs.String("replace", "", "replaces old string with new one (old:new)")
+		prefixFlag := fs.String("add-prefix", "", "adds prefix to filename")
+		suffixFlag := fs.String("add-suffix", "", "adds suffix to the file")
 		fs.Parse(os.Args[2:])
 		path, err := getDir(*dirFlag)
 		if err != nil {
@@ -38,18 +40,10 @@ func handleArgs() {
 			DryRun: *dryRunFlag,
 			Path:   path,
 		}
-		if *replacerFlag != "" {
-			oldStr, newStr, found := strings.Cut(*replacerFlag, ":")
-			if !found || oldStr == "" {
-				fmt.Println("Error: --replace must be in format old:new")
-				return
-			}
-			if strings.ContainsAny(newStr, "/\\") {
-				fmt.Printf("Error: new string %s contains slashes\n", newStr)
-				return
-			}
-			opts.ReplaceOld = oldStr
-			opts.ReplaceNew = newStr
+		opts, err = renamerModifierChecker(*replacerFlag, *prefixFlag, *suffixFlag, opts)
+		if err != nil {
+			fmt.Println(err)
+			return
 		}
 		internal.Renamer(opts)
 	case "sort":
@@ -96,6 +90,8 @@ func handleArgs() {
 		sortByPrefixflag := fs.Bool("by-prefix", false, "sorts files by prefix")
 		keepFlag := fs.Bool("keep", false, "keeps archived files")
 		replacerFlag := fs.String("replace", "", "replaces old string with new one (old:new)")
+		prefixFlag := fs.String("add-prefix", "", "adds prefix to filename")
+		suffixFlag := fs.String("add-suffix", "", "adds suffix to the file")
 		fs.Parse(os.Args[2:])
 		path, err := getDir(*dirFlag)
 		if err != nil {
@@ -111,18 +107,10 @@ func handleArgs() {
 			DryRun: *dryRunFlag,
 			Path:   path,
 		}
-		if *replacerFlag != "" {
-			oldStr, newStr, found := strings.Cut(*replacerFlag, ":")
-			if !found || oldStr == "" {
-				fmt.Println("Error: --replace must be in format old:new")
-				return
-			}
-			if strings.ContainsAny(newStr, "/\\") {
-				fmt.Printf("Error: new string %s contains slashes\n", newStr)
-				return
-			}
-			opts.ReplaceOld = oldStr
-			opts.ReplaceNew = newStr
+		opts, err = renamerModifierChecker(*replacerFlag, *prefixFlag, *suffixFlag, opts)
+		if err != nil {
+			fmt.Println(err)
+			return
 		}
 		internal.Renamer(opts)
 		internal.Archiver(*monthsFlag, *dryRunFlag, path, *keepFlag)
@@ -207,4 +195,38 @@ func getSortMode(byExt, byDate, bySize, byPrefix bool) (string, error) {
 		return mode, fmt.Errorf("2 or more sort modes passed")
 	}
 	return mode, nil
+}
+
+func renamerModifierChecker(replacer, prefix, suffix string, opts internal.RenameOptions) (internal.RenameOptions, error) {
+	illegalChars := `/\:*?"<>|`
+	if replacer != "" {
+		oldStr, newStr, found := strings.Cut(replacer, ":")
+		if !found || oldStr == "" {
+			return opts, fmt.Errorf("Error: --replace must be in format old:new")
+		}
+		if strings.ContainsAny(newStr, illegalChars) {
+			return opts, fmt.Errorf("Error: replacer contains illegal characters")
+		}
+		opts.ReplaceOld = oldStr
+		opts.ReplaceNew = newStr
+	}
+	if prefix != "" {
+		if strings.TrimSpace(prefix) == "" || strings.HasPrefix(prefix, ".") {
+			return opts, fmt.Errorf("Error: illegal prefix")
+		}
+		if strings.ContainsAny(prefix, illegalChars) {
+			return opts, fmt.Errorf("Error: prefix contains illegal characters")
+		}
+		opts.Prefix = prefix
+	}
+	if suffix != "" {
+		if strings.TrimSpace(suffix) == "" || strings.HasSuffix(suffix, " ") || strings.HasSuffix(suffix, ".") {
+			return opts, fmt.Errorf("Error: illegal suffix")
+		}
+		if strings.ContainsAny(suffix, illegalChars) {
+			return opts, fmt.Errorf("Error: suffix contains illegal chars")
+		}
+		opts.Suffix = suffix
+	}
+	return opts, nil
 }
