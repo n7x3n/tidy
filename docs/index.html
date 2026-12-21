@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tidy documentation</title>
+    <style>
+        :root {
+            --bg-canvas: #0f1115;
+            --bg-sheet: #1a1d24;
+            --text-primary: #e6e8ec;
+            --text-secondary: #9aa0a6;
+            --border-color: #2b303c;
+            --badge-bg: #262b36;
+            --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        a {
+            color: var(--text-primary);
+            text-decoration: underline;
+            text-decoration-color: var(--border-color);
+            text-underline-offset: 3px;
+        }
+
+        a:hover {
+            text-decoration-color: var(--text-secondary);
+        }
+
+        /* Sidebar / Mobile Nav */
+        nav {
+            background-color: var(--bg-canvas);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px;
+        }
+
+        .nav-header {
+            display: none;
+        }
+
+        .nav-title {
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .nav-title a {
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+
+        .nav-version {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        nav ul {
+            list-style: none;
+            margin: 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 6px;
+        }
+
+        nav li {
+            margin: 0;
+        }
+
+        nav ul a {
+            display: block;
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+
+        nav ul a:hover,
+        nav ul a.active {
+            color: var(--text-primary);
+            background-color: var(--badge-bg);
+        }
+
+        .nav-footer {
+            display: none;
+        }
+
+        /* Main Document */
+        main {
+            flex: 1;
+            padding: 24px 16px 48px;
+        }
+
+        .document-sheet {
+            max-width: 900px;
+        }
+
+        header {
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 24px;
+            margin-bottom: 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-top: 6px;
+            margin-bottom: 0;
+        }
+
+        section {
+            margin-bottom: 36px;
+            scroll-margin-top: 24px;
+        }
+
+        h2 {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        p {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            max-width: 800px;
+        }
+
+        small {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+        }
+
+        strong {
+            color: var(--text-primary);
+        }
+
+        /* Table Styling */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            margin: 16px 0;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: top;
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        td {
+            color: var(--text-secondary);
+        }
+
+        td:first-child code,
+        td:last-child code {
+            white-space: nowrap;
+        }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            background-color: var(--badge-bg);
+            border: 1px solid var(--border-color);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--text-primary);
+        }
+
+        /* Code Blocks */
+        .code-block {
+            position: relative;
+            background-color: var(--bg-sheet);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            margin: 12px 0 16px;
+        }
+
+        .code-block pre {
+            padding: 14px 64px 14px 16px;
+            overflow-x: auto;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            line-height: 1.6;
+            color: var(--text-primary);
+        }
+
+        .code-block pre code {
+            background: none;
+            border: none;
+            padding: 0;
+            font-size: inherit;
+        }
+
+        .comment {
+            color: var(--text-secondary);
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background-color: var(--badge-bg);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 3px 8px;
+            font-family: var(--font-sans);
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .copy-btn:hover,
+        .copy-btn.copied {
+            color: var(--text-primary);
+            border-color: var(--text-secondary);
+        }
+
+        /* Lists & Details */
+        main ul {
+            list-style: square;
+            margin-left: 20px;
+            margin-bottom: 16px;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        main li {
+            margin-bottom: 6px;
+        }
+
+        main li strong {
+            color: var(--text-primary);
+        }
+
+        details {
+            margin-top: 16px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 12px;
+        }
+
+        summary {
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .cat-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #161618;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #393639;
+            border-radius: 4px;
+        }
+
+        footer {
+            border-top: 1px solid var(--border-color);
+            padding-top: 20px;
+            margin-top: 40px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* Desktop Sidebar Grid Layout */
+        @media (min-width: 960px) {
+            body {
+                display: grid;
+                grid-template-columns: 230px 1fr;
+                height: 100vh;
+                overflow: hidden;
+            }
+
+            nav {
+                height: 100vh;
+                overflow-y: auto;
+                border-bottom: none;
+                border-right: 1px solid var(--border-color);
+                padding: 28px 18px;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .nav-header {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 8px;
+                margin-bottom: 20px;
+                padding: 0 10px;
+            }
+
+            nav ul {
+                flex-direction: column;
+                gap: 2px;
+            }
+
+            nav ul a {
+                padding: 6px 10px;
+            }
+
+            .nav-footer {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                margin-top: auto;
+                padding: 16px 10px 0;
+                border-top: 1px solid var(--border-color);
+                font-size: 0.85rem;
+            }
+
+            .nav-footer a {
+                color: var(--text-secondary);
+                text-decoration: none;
+            }
+
+            .nav-footer a:hover {
+                color: var(--text-primary);
+            }
+
+            main {
+                height: 100vh;
+                overflow-y: auto;
+                padding: 36px 48px 64px;
+                scroll-behavior: smooth;
+            }
+
+            section {
+                scroll-margin-top: 32px;
+            }
+        }
+
+        @media print {
+            body {
+                display: block;
+                height: auto;
+                overflow: visible;
+                background: white;
+                color: black;
+                padding: 0;
+            }
+
+            nav,
+            .copy-btn {
+                display: none;
+            }
+
+            main {
+                height: auto;
+                overflow: visible;
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <div class="nav-header">
+            <span class="nav-title"><a href="#usage">tidy</a></span>
+        </div>
+        <ul>
+            <li><a href="#usage">Usage</a></li>
+            <li><a href="#install">Install</a></li>
+            <li><a href="#actions">Actions</a></li>
+            <li><a href="#sortmod">Sort Modifiers</a></li>
+            <li><a href="#renmod">Rename Modifiers</a></li>
+            <li><a href="#archmod">Archive Modifiers</a></li>
+            <li><a href="#opt">Options &amp; App</a></li>
+            <li><a href="#examples">Examples</a></li>
+            <li><a href="#safety">Safety &amp; Categories</a></li>
+        </ul>
+        <div class="nav-footer">
+            <a href="https://github.com/n7x3n/tidy" target="_blank" rel="noopener">GitHub Repository</a>
+            <a href="https://github.com/n7x3n/tidy/releases" target="_blank" rel="noopener">Releases</a>
+        </div>
+    </nav>
+
+    <main>
+        <div class="document-sheet">
+            <header id="usage">
+                <div>
+                    <h1>Tidy</h1>
+                    <p class="subtitle">Lightweight, zero-dependency file organizer written in Go.</p>
+                </div>
+            </header>
+
+            <section id="overview">
+                <h2>Usage</h2>
+                <p>Run the utility from your terminal using <code>tidy &lt;action&gt; [flags]</code>. Without
+                    <code>--dir</code>, commands operate on the current working directory.</p>
+                <small>Renaming the downloaded binary to <code>tidy</code> (or <code>tidy.exe</code>) and placing it on
+                    your <code>PATH</code> is recommended.</small>
+                <p>Pass <code>--dry-run</code> to any action to preview changes before anything is renamed, moved,
+                    archived, or deleted.</p>
+            </section>
+
+            <section id="install">
+                <h2>Install</h2>
+                <p>Download a prebuilt single binary for Windows, Linux, or macOS (Intel &amp; Apple Silicon) from <a
+                        href="https://github.com/n7x3n/tidy/releases" target="_blank" rel="noopener">GitHub
+                        Releases</a>. On Linux and macOS, make it executable:</p>
+                <div class="code-block">
+                    <button class="copy-btn" type="button">Copy</button>
+                    <pre><code>chmod +x tidy</code></pre>
+                </div>
+                <p>Or build from source with Go:</p>
+                <div class="code-block">
+                    <button class="copy-btn" type="button">Copy</button>
+                    <pre><code>git clone https://github.com/n7x3n/tidy.git
+cd tidy
+go build -o tidy .</code></pre>
+                </div>
+            </section>
+
+            <section id="actions">
+                <h2>Actions</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Action</th>
+                                <th>Description</th>
+                                <th>Example</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>rename</code></td>
+                                <td>Normalizes filenames: lowercase, spaces to <code>-</code> (collapsing
+                                    <code>--</code>), strips diacritics and special Latin characters (<code>ł</code>,
+                                    <code>ß</code>, <code>ø</code>, <code>æ</code>, <code>đ</code>, <code>þ</code>,
+                                    ...).</td>
+                                <td><code>tidy rename</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>sort</code></td>
+                                <td>Sorts files into subdirectories. Sorts by <strong>category</strong> by default (15
+                                    categories / 212 extensions), or customize with a sort modifier.</td>
+                                <td><code>tidy sort</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>archive</code></td>
+                                <td>Compresses files older than 4 months (default) into a timestamped <code>.zip</code>
+                                    archive and deletes originals after closing cleanly.</td>
+                                <td><code>tidy archive</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>clean-empty</code></td>
+                                <td>Recursively prunes empty directories while protecting hidden dot-folders such as
+                                    <code>.git</code>.</td>
+                                <td><code>tidy clean-empty</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>clean-junk</code></td>
+                                <td>Deletes unfinished browser downloads (<code>.crdownload</code>, <code>.part</code>,
+                                    <code>.opdownload</code>, <code>.download</code> older than 12h) and 0-byte files
+                                    older than 1h (skips <code>__init__.py</code>).</td>
+                                <td><code>tidy clean-junk</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>all</code></td>
+                                <td>Runs <code>rename</code>, <code>archive</code>, and <code>sort</code> in sequence.
+                                </td>
+                                <td><code>tidy all</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>update</code></td>
+                                <td>Checks GitHub Releases and performs an in-place binary update.</td>
+                                <td><code>tidy update</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>docs</code></td>
+                                <td>Prints built-in terminal documentation and checks for newer releases.</td>
+                                <td><code>tidy docs</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="sortmod">
+                <h2>Sort Modifiers</h2>
+                <p>Used with <code>tidy sort</code> or <code>tidy all</code>. Only one sort mode can be active at a
+                    time.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Flag</th>
+                                <th>Description</th>
+                                <th>Example</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>--by-ext</code></td>
+                                <td>Sorts files by raw file extension (<code>jpg/</code>, <code>pdf/</code>,
+                                    <code>other/</code>).</td>
+                                <td><code>tidy sort --by-ext</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--by-size</code></td>
+                                <td>Sorts into size buckets: <code>tiny/</code> (&lt; 1 MB), <code>small/</code> (1–100
+                                    MB), <code>medium/</code> (100 MB–1 GB), <code>large/</code> (&ge; 1 GB).</td>
+                                <td><code>tidy sort --by-size</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--by-date</code></td>
+                                <td>Sorts into <code>YYYY-MM/</code> folders based on last modified date.</td>
+                                <td><code>tidy sort --by-date</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--by-prefix</code></td>
+                                <td>Groups files sharing a prefix before the first <code>-</code>, <code>_</code>, or
+                                    space (e.g. <code>MAT_hw1.pdf</code> &rarr; <code>mat/</code>). Skips one-off
+                                    prefixes unless a folder with that prefix already exists.</td>
+                                <td><code>tidy sort --by-prefix</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="renmod">
+                <h2>Rename Modifiers</h2>
+                <p>Used with <code>tidy rename</code> or <code>tidy all</code>. Passing a modifier runs only that
+                    modifier instead of full normalization.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Flag</th>
+                                <th>Description</th>
+                                <th>Example</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>--replace="old:new"</code></td>
+                                <td>Replaces <code>old</code> with <code>new</code> inside filename stems, leaving
+                                    extensions untouched. Leave <code>new</code> empty to strip text.</td>
+                                <td><code>tidy rename --replace="IMG_:photo-"</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="archmod">
+                <h2>Archive Modifiers</h2>
+                <p>Used with <code>tidy archive</code> or <code>tidy all</code>.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Flag</th>
+                                <th>Description</th>
+                                <th>Example</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>--months=N</code></td>
+                                <td>Sets the minimum file age in months for archiving (default: <code>4</code>).</td>
+                                <td><code>tidy archive --months=6</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--keep</code></td>
+                                <td>Backup mode — keeps original files in place after creating the <code>.zip</code>
+                                    archive.</td>
+                                <td><code>tidy archive --keep</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="opt">
+                <h2>Options &amp; App</h2>
+                <p>Global flags supported by action commands, plus standalone version check.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Flag</th>
+                                <th>Description</th>
+                                <th>Example</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>--dir=PATH</code></td>
+                                <td>Target directory to operate on instead of the current working directory (default:
+                                    <code>.</code>).</td>
+                                <td><code>tidy sort --dir=./Downloads</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--dry-run</code></td>
+                                <td>Previews every operation without modifying, moving, or deleting any files or
+                                    folders.</td>
+                                <td><code>tidy all --dry-run</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--version</code> / <code>-v</code></td>
+                                <td>Displays the currently installed version and checks for updates (standalone).</td>
+                                <td><code>tidy --version</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="examples">
+                <h2>Examples</h2>
+                <div class="code-block">
+                    <button class="copy-btn" type="button">Copy</button>
+                    <pre><code><span class="comment"># Normalize filenames in the current folder</span>
+tidy rename
+
+<span class="comment"># Preview replacing "IMG_" with "photo-" without touching files</span>
+tidy rename --replace="IMG_:photo-" --dry-run
+
+<span class="comment"># Sort files into category folders (images/, documents/, ...)</span>
+tidy sort
+
+<span class="comment"># Preview prefix sorting for school or project files</span>
+tidy sort --by-prefix --dry-run
+
+<span class="comment"># Archive files older than 6 months, keeping the originals</span>
+tidy archive --months=6 --keep
+
+<span class="comment"># Prune empty directories inside Downloads</span>
+tidy clean-empty --dir=./Downloads
+
+<span class="comment"># Run rename, archive, and sort on Downloads</span>
+tidy all --dir=./Downloads</code></pre>
+                </div>
+            </section>
+
+            <section id="safety">
+                <h2>Safety &amp; Built-in Categories</h2>
+                <ul>
+                    <li><strong>Non-destructive by default:</strong> Existing files are never overwritten — name
+                        collisions are skipped and reported.</li>
+                    <li><strong>Protected entries:</strong> Hidden dotfiles/dot-folders (<code>.git</code>,
+                        <code>.env</code>, <code>.gitignore</code>), symlinks, and the running <code>tidy</code> binary
+                        itself are automatically skipped.</li>
+                    <li><strong>Atomic zip creation:</strong> Archives write to a <code>.tmp</code> file, preserve
+                        original file timestamps with Deflate compression, and only rename and remove originals after
+                        closing cleanly. Existing archives (<code>.zip</code>, <code>.tar</code>, <code>.gz</code>,
+                        <code>.7z</code>, <code>.rar</code>) are never re-zipped.</li>
+                    <li><strong>Safe junk cleanup:</strong> Browser download files must be untouched for at least 12
+                        hours, and 0-byte files at least 1 hour (with <code>__init__.py</code> always skipped).</li>
+                </ul>
+
+                <details>
+                    <summary>Built-in Sort Categories (15 categories / 212 extensions)</summary>
+                    <div class="cat-list">
+                        <code>images</code>
+                        <code>videos</code>
+                        <code>audio</code>
+                        <code>documents</code>
+                        <code>spreadsheets</code>
+                        <code>presentations</code>
+                        <code>archives</code>
+                        <code>installers-and-executables</code>
+                        <code>disk-images</code>
+                        <code>code-and-scripts</code>
+                        <code>data-and-config</code>
+                        <code>fonts</code>
+                        <code>3d-and-cad</code>
+                        <code>torrents</code>
+                        <code>shortcuts-and-links</code>
+                        <code>other</code>
+                    </div>
+                </details>
+            </section>
+
+            <footer>
+                <span>Built for fun. MIT License.</span>
+                <span><a href="https://github.com/n7x3n/tidy" target="_blank"
+                        rel="noopener">github.com/n7x3n/tidy</a></span>
+            </footer>
+        </div>
+    </main>
+
+    <script>
+        document.querySelectorAll(".code-block").forEach((block) => {
+            const btn = block.querySelector(".copy-btn");
+            const code = block.querySelector("pre code");
+            if (!btn || !code) return;
+            btn.addEventListener("click", async () => {
+                try {
+                    await navigator.clipboard.writeText(code.textContent);
+                    btn.textContent = "Copied";
+                    btn.classList.add("copied");
+                    setTimeout(() => {
+                        btn.textContent = "Copy";
+                        btn.classList.remove("copied");
+                    }, 1500);
+                } catch {
+                    btn.textContent = "Failed";
+                }
+            });
+        });
+
+        const mainEl = document.querySelector("main");
+        const navLinks = Array.from(document.querySelectorAll("nav ul a"));
+        const sections = navLinks
+            .map((a) => document.querySelector(a.getAttribute("href")))
+            .filter(Boolean);
+
+        function setActive(id) {
+            navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + id));
+        }
+
+        function updateActive() {
+            const atBottom = mainEl.scrollHeight > mainEl.clientHeight
+                ? mainEl.scrollTop + mainEl.clientHeight >= mainEl.scrollHeight - 4
+                : window.innerHeight + window.scrollY >= document.body.offsetHeight - 4;
+
+            if (atBottom && sections.length) {
+                setActive(sections[sections.length - 1].id);
+                return;
+            }
+
+            let current = sections[0];
+            for (const sec of sections) {
+                if (sec.getBoundingClientRect().top <= 140) {
+                    current = sec;
+                }
+            }
+            if (current) setActive(current.id);
+        }
+
+        navLinks.forEach((a) => {
+            a.addEventListener("click", () => setActive(a.getAttribute("href").slice(1)));
+        });
+        mainEl.addEventListener("scroll", updateActive, { passive: true });
+        window.addEventListener("scroll", updateActive, { passive: true });
+        updateActive();
+    </script>
+
+</body>
+
+</html>
