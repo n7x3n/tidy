@@ -23,9 +23,8 @@ func Archiver(months int, dryRun bool, path string, keepFiles bool) {
 		fmt.Println("Error: failed to process value passed through months argument\nFalling back to default (4 months)")
 	}
 	tmpZipPath := filepath.Join(path, "archive.zip.tmp")
-	var zipWriter *zip.Writer
-	var archive *os.File
 	var archivedFiles []string
+	var toArchive []string
 	skipped := 0
 	failed := 0
 	if dryRun {
@@ -53,49 +52,7 @@ func Archiver(months int, dryRun bool, path string, keepFiles bool) {
 				archivedFiles = append(archivedFiles, file.Name())
 				continue
 			}
-			if archive == nil {
-				archive, err = os.Create(tmpZipPath)
-				if err != nil {
-					fmt.Printf("Error: couldn't create zip %v\n", err)
-					return
-				}
-				zipWriter = zip.NewWriter(archive)
-			}
-
-			filePath := filepath.Join(path, file.Name())
-			data, err := os.Open(filePath)
-			if err != nil {
-				fmt.Printf("Error: couldn't read file %s\n", file.Name())
-				failed++
-				continue
-			}
-			header, err := zip.FileInfoHeader(fileMetadata)
-			if err != nil {
-				data.Close()
-				fmt.Printf("Error: couldn't create header for %s: %v\n", file.Name(), err)
-				failed++
-				continue
-			}
-			header.Name = file.Name()
-			header.Method = zip.Deflate
-			slot, err := zipWriter.CreateHeader(header)
-			if err != nil {
-				data.Close()
-				fmt.Printf("Error: couldn't create slot for file %s\n", file.Name())
-				failed++
-				continue
-			}
-			_, err = io.Copy(slot, data)
-			if err != nil {
-				data.Close()
-				zipWriter.Close()
-				archive.Close()
-				os.Remove(tmpZipPath)
-				fmt.Printf("Error: couldn't copy file %s to it slot in zip %v\n", file.Name(), err)
-				return
-			}
-			data.Close()
-			archivedFiles = append(archivedFiles, filePath)
+			toArchive = append(toArchive, file.Name())
 		} else {
 			skipped++
 		}
@@ -105,28 +62,16 @@ func Archiver(months int, dryRun bool, path string, keepFiles bool) {
 			skipped, failed)
 		return
 	}
-	if archive == nil {
+	if len(toArchive) == 0 {
 		fmt.Println("No files to archive")
 		return
 	}
+	archivedFiles, failed, err = writeZip(toArchive, failed, path)
+	if err != nil {
+		return
+	}
 	if len(archivedFiles) == 0 {
-		zipWriter.Close()
-		archive.Close()
-		os.Remove(tmpZipPath)
 		fmt.Printf("\033[32mArchived 0 files\033[0m, \033[33mskipped %v files\033[0m, \033[31mfailed %v files\033[0m\n", skipped, failed)
-		return
-	}
-	err = zipWriter.Close()
-	if err != nil {
-		fmt.Printf("Error: couldn't close zip %v\n", err)
-		archive.Close()
-		os.Remove(tmpZipPath)
-		return
-	}
-	err = archive.Close()
-	if err != nil {
-		fmt.Printf("Error: couldn't close archive %v\n", err)
-		os.Remove(tmpZipPath)
 		return
 	}
 	zipName := fmt.Sprintf("%s.zip", time.Now().Format("2006-01-02_150405"))
@@ -147,4 +92,77 @@ func Archiver(months int, dryRun bool, path string, keepFiles bool) {
 	}
 	fmt.Printf("\033[32mArchived %d files\033[0m into \033[3m\033[4m%s\033[0m, \033[33mskipped %d\033[0m, \033[31mfailed %d\033[0m\n", len(archivedFiles), zipName,
 		skipped, failed)
+}
+
+func writeZip(toArchive []string, failed int, path string) ([]string, int, error) {
+	tmpZipPath := filepath.Join(path, "archive.zip.tmp")
+	archive, err := os.Create(tmpZipPath)
+	var archivedFiles []string
+	if err != nil {
+		fmt.Printf("Error: couldn't create zip %v\n", err)
+		return archivedFiles, failed, err
+	}
+	zipWriter := zip.NewWriter(archive)
+	for _, file := range toArchive {
+		filePath := filepath.Join(path, file)
+		data, err := os.Open(filePath)
+		if err != nil {
+			fmt.Printf("Error: couldn't read file %s\n", file)
+			failed++
+			continue
+		}
+		fileMetadata, err := data.Stat()
+		if err != nil {
+			data.Close()
+			failed++
+			continue
+		}
+		header, err := zip.FileInfoHeader(fileMetadata)
+		if err != nil {
+			data.Close()
+			fmt.Printf("Error: couldn't create header for %s: %v\n", file, err)
+			failed++
+			continue
+		}
+		header.Name = file
+		header.Method = zip.Deflate
+		slot, err := zipWriter.CreateHeader(header)
+		if err != nil {
+			data.Close()
+			fmt.Printf("Error: couldn't create slot for file %s\n", file)
+			failed++
+			continue
+		}
+		_, err = io.Copy(slot, data)
+		if err != nil {
+			data.Close()
+			zipWriter.Close()
+			archive.Close()
+			os.Remove(tmpZipPath)
+			fmt.Printf("Error: couldn't copy file %s to it slot in zip %v\n", file, err)
+			return archivedFiles, failed, err
+		}
+		data.Close()
+		archivedFiles = append(archivedFiles, filePath)
+	}
+	if len(archivedFiles) == 0 {
+		zipWriter.Close()
+		archive.Close()
+		os.Remove(tmpZipPath)
+		return archivedFiles, failed, nil
+	}
+	err = zipWriter.Close()
+	if err != nil {
+		fmt.Printf("Error: couldn't close zip %v\n", err)
+		archive.Close()
+		os.Remove(tmpZipPath)
+		return archivedFiles, failed, err
+	}
+	err = archive.Close()
+	if err != nil {
+		fmt.Printf("Error: couldn't close archive %v\n", err)
+		os.Remove(tmpZipPath)
+		return archivedFiles, failed, err
+	}
+	return archivedFiles, failed, err
 }
