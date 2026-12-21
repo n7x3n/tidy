@@ -1,7 +1,9 @@
 package internal
 
 import (
+	"archive/tar"
 	"archive/zip"
+	"compress/gzip"
 	"fmt"
 	"io"
 	"os"
@@ -9,7 +11,7 @@ import (
 	"time"
 )
 
-func Archiver(months int, dryRun bool, path string, keepFiles bool) {
+func Archiver(months int, dryRun bool, path, format string, keepFiles bool) {
 	fileList, err := os.ReadDir(path)
 	if err != nil {
 		fmt.Println("Error: couldn't read contents of directory")
@@ -22,7 +24,7 @@ func Archiver(months int, dryRun bool, path string, keepFiles bool) {
 	} else {
 		fmt.Println("Error: failed to process value passed through months argument\nFalling back to default (4 months)")
 	}
-	tmpZipPath := filepath.Join(path, "archive.zip.tmp")
+	tmpArchPath := filepath.Join(path, "archive.tmp")
 	var archivedFiles []string
 	var toArchive []string
 	skipped := 0
@@ -48,7 +50,7 @@ func Archiver(months int, dryRun bool, path string, keepFiles bool) {
 		//if file's modification time is older than cutoff
 		if fileMetadata.ModTime().Before(cutoff) {
 			if dryRun {
-				fmt.Printf("%s -> zip\n", file.Name())
+				fmt.Printf("%s -> %s\n", file.Name(), format)
 				archivedFiles = append(archivedFiles, file.Name())
 				continue
 			}
@@ -58,28 +60,44 @@ func Archiver(months int, dryRun bool, path string, keepFiles bool) {
 		}
 	}
 	if dryRun {
-		fmt.Printf("Program would:\n\033[32mArchive %d files\033[0m into \033[3m\033[4mzip\033[0m, \033[33mskip %d\033[0m, \033[31mfail %d\033[0m\n", len(archivedFiles),
-			skipped, failed)
+		fmt.Printf("Program would:\n\033[32mArchive %d files\033[0m into \033[3m\033[4m%s\033[0m, \033[33mskip %d\033[0m, \033[31mfail %d\033[0m\n", len(archivedFiles), format, skipped, failed)
 		return
 	}
 	if len(toArchive) == 0 {
 		fmt.Println("No files to archive")
 		return
 	}
-	archivedFiles, failed, err = writeZip(toArchive, failed, path)
-	if err != nil {
-		return
+	var runGzip bool
+	switch format {
+	case "tar":
+		runGzip = false
+		archivedFiles, failed, err = writeTar(tmpArchPath, toArchive, failed, path, runGzip)
+		if err != nil {
+			return
+		}
+	case "tar.gz":
+		runGzip = true
+		archivedFiles, failed, err = writeTar(tmpArchPath, toArchive, failed, path, runGzip)
+		if err != nil {
+			return
+		}
+	default:
+		archivedFiles, failed, err = writeZip(tmpArchPath, toArchive, failed, path)
+		if err != nil {
+			return
+		}
 	}
+
 	if len(archivedFiles) == 0 {
 		fmt.Printf("\033[32mArchived 0 files\033[0m, \033[33mskipped %v files\033[0m, \033[31mfailed %v files\033[0m\n", skipped, failed)
 		return
 	}
-	zipName := fmt.Sprintf("%s.zip", time.Now().Format("2006-01-02_150405"))
+	zipName := fmt.Sprintf("%s.%s", time.Now().Format("2006-01-02_150405"), format)
 	newZipPath := filepath.Join(path, zipName)
-	err = os.Rename(tmpZipPath, newZipPath)
+	err = os.Rename(tmpArchPath, newZipPath)
 	if err != nil {
 		fmt.Printf("Error: couldn't rename zip file %v\n", err)
-		os.Remove(tmpZipPath)
+		os.Remove(tmpArchPath)
 		return
 	}
 	if !keepFiles {
@@ -94,9 +112,8 @@ func Archiver(months int, dryRun bool, path string, keepFiles bool) {
 		skipped, failed)
 }
 
-func writeZip(toArchive []string, failed int, path string) ([]string, int, error) {
-	tmpZipPath := filepath.Join(path, "archive.zip.tmp")
-	archive, err := os.Create(tmpZipPath)
+func writeZip(tmpArchPath string, toArchive []string, failed int, path string) ([]string, int, error) {
+	archive, err := os.Create(tmpArchPath)
 	var archivedFiles []string
 	if err != nil {
 		fmt.Printf("Error: couldn't create zip %v\n", err)
@@ -138,7 +155,7 @@ func writeZip(toArchive []string, failed int, path string) ([]string, int, error
 			data.Close()
 			zipWriter.Close()
 			archive.Close()
-			os.Remove(tmpZipPath)
+			os.Remove(tmpArchPath)
 			fmt.Printf("Error: couldn't copy file %s to it slot in zip %v\n", file, err)
 			return archivedFiles, failed, err
 		}
@@ -148,20 +165,116 @@ func writeZip(toArchive []string, failed int, path string) ([]string, int, error
 	if len(archivedFiles) == 0 {
 		zipWriter.Close()
 		archive.Close()
-		os.Remove(tmpZipPath)
+		os.Remove(tmpArchPath)
 		return archivedFiles, failed, nil
 	}
 	err = zipWriter.Close()
 	if err != nil {
 		fmt.Printf("Error: couldn't close zip %v\n", err)
 		archive.Close()
-		os.Remove(tmpZipPath)
+		os.Remove(tmpArchPath)
 		return archivedFiles, failed, err
 	}
 	err = archive.Close()
 	if err != nil {
 		fmt.Printf("Error: couldn't close archive %v\n", err)
-		os.Remove(tmpZipPath)
+		os.Remove(tmpArchPath)
+		return archivedFiles, failed, err
+	}
+	return archivedFiles, failed, err
+}
+
+func writeTar(tmpArchPath string, toArchive []string, failed int, path string, runGzip bool) ([]string, int, error) {
+	archive, err := os.Create(tmpArchPath)
+	var archivedFiles []string
+	if err != nil {
+		fmt.Printf("Error: couldn't create tar %v\n", err)
+		return archivedFiles, failed, err
+	}
+	var gzipWriter *gzip.Writer
+	var tarWriter *tar.Writer
+	if runGzip {
+		gzipWriter = gzip.NewWriter(archive)
+		tarWriter = tar.NewWriter(gzipWriter)
+	} else {
+		tarWriter = tar.NewWriter(archive)
+	}
+	for _, file := range toArchive {
+		filePath := filepath.Join(path, file)
+		data, err := os.Open(filePath)
+		if err != nil {
+			fmt.Printf("Error: couldn't read file %s\n", file)
+			failed++
+			continue
+		}
+		fileMetadata, err := data.Stat()
+		if err != nil {
+			data.Close()
+			failed++
+			continue
+		}
+		header, err := tar.FileInfoHeader(fileMetadata, "")
+		if err != nil {
+			data.Close()
+			fmt.Printf("Error: couldn't create header for %s: %v\n", file, err)
+			failed++
+			continue
+		}
+		header.Name = file
+		err = tarWriter.WriteHeader(header)
+		if err != nil {
+			data.Close()
+			fmt.Printf("Error: couldn't create slot for file %s\n", file)
+			failed++
+			continue
+		}
+		_, err = io.Copy(tarWriter, data)
+		if err != nil {
+			data.Close()
+			tarWriter.Close()
+			if gzipWriter != nil {
+				gzipWriter.Close()
+			}
+			archive.Close()
+			os.Remove(tmpArchPath)
+			fmt.Printf("Error: couldn't copy file %s to it slot in tar %v\n", file, err)
+			return archivedFiles, failed, err
+		}
+		data.Close()
+		archivedFiles = append(archivedFiles, filePath)
+	}
+	if len(archivedFiles) == 0 {
+		tarWriter.Close()
+		if gzipWriter != nil {
+			gzipWriter.Close()
+		}
+		archive.Close()
+		os.Remove(tmpArchPath)
+		return archivedFiles, failed, nil
+	}
+	err = tarWriter.Close()
+	if err != nil {
+		fmt.Printf("Error: couldn't close tar %v\n", err)
+		if gzipWriter != nil {
+			gzipWriter.Close()
+		}
+		archive.Close()
+		os.Remove(tmpArchPath)
+		return archivedFiles, failed, err
+	}
+	if gzipWriter != nil {
+		err = gzipWriter.Close()
+		if err != nil {
+			fmt.Printf("Error: couldn't close gzip %v\n", err)
+			archive.Close()
+			os.Remove(tmpArchPath)
+			return archivedFiles, failed, err
+		}
+	}
+	err = archive.Close()
+	if err != nil {
+		fmt.Printf("Error: couldn't close archive %v\n", err)
+		os.Remove(tmpArchPath)
 		return archivedFiles, failed, err
 	}
 	return archivedFiles, failed, err

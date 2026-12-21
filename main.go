@@ -72,13 +72,23 @@ func handleArgs() {
 		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
 		dirFlag := fs.String("dir", ".", "target directory")
 		keepFlag := fs.Bool("keep", false, "keeps archived files")
+		formatFlag := fs.String("format", "zip", "switches between zip, tar and tar.gz archives")
 		fs.Parse(os.Args[2:])
+		archiveFormat := "zip"
+		if *formatFlag != "" {
+			f := strings.ToLower(*formatFlag)
+			if f != "zip" && f != "tar" && f != "tar.gz" {
+				fmt.Printf("Error: wrong archive name passed: %s\n", *formatFlag)
+				return
+			}
+			archiveFormat = f
+		}
 		path, err := getDir(*dirFlag)
 		if err != nil {
 			fmt.Printf("Error: %s\n", err)
 			return
 		}
-		internal.Archiver(*monthsFlag, *dryRunFlag, path, *keepFlag)
+		internal.Archiver(*monthsFlag, *dryRunFlag, path, archiveFormat, *keepFlag)
 	case "all":
 		fs := flag.NewFlagSet("all", flag.ExitOnError)
 		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
@@ -92,7 +102,17 @@ func handleArgs() {
 		replacerFlag := fs.String("replace", "", "replaces old string with new one (old:new)")
 		prefixFlag := fs.String("add-prefix", "", "adds prefix to filename")
 		suffixFlag := fs.String("add-suffix", "", "adds suffix to the file")
+		formatFlag := fs.String("format", "", "switches between zip, tar and tar.gz archives")
 		fs.Parse(os.Args[2:])
+		archiveFormat := "zip"
+		if *formatFlag != "" {
+			f := strings.ToLower(*formatFlag)
+			if f != "zip" && f != "tar" && f != "tar.gz" {
+				fmt.Printf("Error: wrong archive name passed: %s\n", *formatFlag)
+				return
+			}
+			archiveFormat = f
+		}
 		path, err := getDir(*dirFlag)
 		if err != nil {
 			fmt.Printf("Error: %s\n", err)
@@ -113,7 +133,7 @@ func handleArgs() {
 			return
 		}
 		internal.Renamer(opts)
-		internal.Archiver(*monthsFlag, *dryRunFlag, path, *keepFlag)
+		internal.Archiver(*monthsFlag, *dryRunFlag, path, archiveFormat, *keepFlag)
 		internal.Sorter(*dryRunFlag, path, sortMode)
 	case "clean-empty":
 		fs := flag.NewFlagSet("clean-empty", flag.ExitOnError)
