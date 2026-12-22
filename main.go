@@ -30,6 +30,7 @@ func handleArgs() {
 		replacerFlag := fs.String("replace", "", "replaces old string with new one (old:new)")
 		prefixFlag := fs.String("add-prefix", "", "adds prefix to filename")
 		suffixFlag := fs.String("add-suffix", "", "adds suffix to the file")
+		numberFlag := fs.Bool("number", false, "Numbers files")
 		fs.Parse(os.Args[2:])
 		path, err := getDir(*dirFlag)
 		if err != nil {
@@ -39,6 +40,7 @@ func handleArgs() {
 		opts := internal.RenameOptions{
 			DryRun: *dryRunFlag,
 			Path:   path,
+			Number: *numberFlag,
 		}
 		opts, err = renamerModifierChecker(*replacerFlag, *prefixFlag, *suffixFlag, opts)
 		if err != nil {
@@ -103,6 +105,7 @@ func handleArgs() {
 		prefixFlag := fs.String("add-prefix", "", "adds prefix to filename")
 		suffixFlag := fs.String("add-suffix", "", "adds suffix to the file")
 		formatFlag := fs.String("format", "", "switches between zip, tar and tar.gz archives")
+		numberFlag := fs.Bool("number", false, "Numbers files")
 		fs.Parse(os.Args[2:])
 		archiveFormat := "zip"
 		if *formatFlag != "" {
@@ -126,6 +129,7 @@ func handleArgs() {
 		opts := internal.RenameOptions{
 			DryRun: *dryRunFlag,
 			Path:   path,
+			Number: *numberFlag,
 		}
 		opts, err = renamerModifierChecker(*replacerFlag, *prefixFlag, *suffixFlag, opts)
 		if err != nil {

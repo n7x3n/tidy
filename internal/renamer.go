@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -19,6 +20,7 @@ type RenameOptions struct {
 	ReplaceNew string
 	Prefix     string
 	Suffix     string
+	Number     bool
 }
 
 var specialLatinReplacer = strings.NewReplacer(
@@ -50,11 +52,18 @@ func Renamer(opts RenameOptions) {
 	if opts.DryRun {
 		fmt.Println("\033[4m\033[1mRenamer:\033[0m")
 	}
-	hasModifiers := opts.ReplaceOld != "" || opts.Prefix != "" || opts.Suffix != ""
-	for _, file := range fileList {
-		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
-			continue
-		}
+	fileSlice := countFiles(fileList, exeInfo)
+	if len(fileSlice) == 0 {
+		fmt.Println("No files to rename")
+		return
+	}
+	hasModifiers := opts.ReplaceOld != "" || opts.Prefix != "" || opts.Suffix != "" || opts.Number
+	counter := 1
+	digits := len(strconv.Itoa(len(fileSlice)))
+	if digits < 2 {
+		digits = 2
+	}
+	for _, file := range fileSlice {
 		name := file.Name()
 		var finalName string
 		if !hasModifiers {
@@ -72,6 +81,10 @@ func Renamer(opts RenameOptions) {
 					skipped++
 					continue
 				}
+			}
+			if opts.Number {
+				finalName = addnumbering(finalName, counter, digits)
+				counter++
 			}
 			if opts.Prefix != "" {
 				finalName = prefixAdder(finalName, opts.Prefix)
@@ -138,6 +151,19 @@ func prefixAdder(name, prefix string) string {
 		return prefix + name
 	}
 	return prefix + "-" + name
+}
+func addnumbering(name string, counter, digits int) string {
+	return fmt.Sprintf("%0*d-%s", digits, counter, name)
+}
+func countFiles(originalSlice []os.DirEntry, exeInfo os.FileInfo) []os.DirEntry {
+	var sliceOfFiles []os.DirEntry
+	for _, item := range originalSlice {
+		if shouldSkipEntry(item) || isCurrentExecutable(item, exeInfo) {
+			continue
+		}
+		sliceOfFiles = append(sliceOfFiles, item)
+	}
+	return sliceOfFiles
 }
 func suffixAdder(name, suffix string) string {
 	ext := filepath.Ext(name)
