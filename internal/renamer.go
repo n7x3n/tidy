@@ -21,6 +21,7 @@ type RenameOptions struct {
 	Prefix     string
 	Suffix     string
 	Number     bool
+	DatePrefix bool
 }
 
 var specialLatinReplacer = strings.NewReplacer(
@@ -57,7 +58,7 @@ func Renamer(opts RenameOptions) {
 		fmt.Println("No files to rename")
 		return
 	}
-	hasModifiers := opts.ReplaceOld != "" || opts.Prefix != "" || opts.Suffix != "" || opts.Number
+	hasModifiers := opts.ReplaceOld != "" || opts.Prefix != "" || opts.Suffix != "" || opts.Number || opts.DatePrefix
 	counter := 1
 	digits := len(strconv.Itoa(len(fileSlice)))
 	if digits < 2 {
@@ -85,6 +86,14 @@ func Renamer(opts RenameOptions) {
 			if opts.Number {
 				finalName = addnumbering(finalName, counter, digits)
 				counter++
+			}
+			if opts.DatePrefix {
+				finalName, err = addDatePrefix(finalName, file)
+				if err != nil {
+					fmt.Println(err)
+					failed++
+					continue
+				}
 			}
 			if opts.Prefix != "" {
 				finalName = prefixAdder(finalName, opts.Prefix)
@@ -172,4 +181,13 @@ func suffixAdder(name, suffix string) string {
 		return base + suffix + ext
 	}
 	return base + "-" + suffix + ext
+}
+
+func addDatePrefix(name string, file os.DirEntry) (string, error) {
+	fileInfo, err := file.Info()
+	if err != nil {
+		return name, err
+	}
+	date := fileInfo.ModTime().Format("2006-01-02")
+	return date + "-" + name, nil
 }
