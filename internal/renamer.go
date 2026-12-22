@@ -22,6 +22,7 @@ type RenameOptions struct {
 	Suffix     string
 	Number     bool
 	DatePrefix bool
+	Style      string
 }
 
 var specialLatinReplacer = strings.NewReplacer(
@@ -68,18 +69,12 @@ func Renamer(opts RenameOptions) {
 		name := file.Name()
 		var finalName string
 		if !hasModifiers {
-			trimmed, err := trimFileName(name)
+			finalName, err = normalizeName(name, opts.Style)
 			if err != nil {
 				fmt.Println(err)
 				skipped++
 				continue
 			}
-			lowerName := strings.ToLower(trimmed)
-			noSpaceName := strings.ReplaceAll(lowerName, " ", "-")
-			for strings.Contains(noSpaceName, "--") {
-				noSpaceName = strings.ReplaceAll(noSpaceName, "--", "-")
-			}
-			finalName = removeDiacritics(noSpaceName)
 		} else {
 			finalName = name
 			if opts.ReplaceOld != "" {
@@ -197,12 +192,28 @@ func addDatePrefix(name string, file os.DirEntry) (string, error) {
 	date := fileInfo.ModTime().Format("2006-01-02")
 	return date + "-" + name, nil
 }
-func trimFileName(name string) (string, error) {
+
+func normalizeName(name, style string) (string, error) {
 	ext := filepath.Ext(name)
 	base := strings.TrimSuffix(name, ext)
-	trimmed := strings.Trim(base, "-_ ")
-	if trimmed == "" {
-		return "", fmt.Errorf("Error: filename could end up empty")
+	ext = strings.ToLower(ext)
+	cleanBase := strings.ToLower(removeDiacritics(base))
+	words := strings.FieldsFunc(cleanBase, func(r rune) bool { return r == ' ' || r == '-' || r == '_' })
+	if len(words) == 0 {
+		return "", fmt.Errorf("Error: filename %s contains no words", name)
 	}
-	return trimmed + ext, nil
+	switch style {
+	case "snake":
+		return strings.Join(words, "_") + ext, nil
+	case "camel":
+		for i, word := range words[1:] {
+			r := []rune(word)
+			r[0] = unicode.ToUpper(r[0])
+			words[i+1] = string(r)
+		}
+		return strings.Join(words, "") + ext, nil
+	default:
+		//kebab case
+		return strings.Join(words, "-") + ext, nil
+	}
 }

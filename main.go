@@ -32,6 +32,7 @@ func handleArgs() {
 		suffixFlag := fs.String("add-suffix", "", "adds suffix to the file")
 		numberFlag := fs.Bool("number", false, "Numbers files")
 		datePrefixFlag := fs.Bool("date-prefix", false, "adds date as a prefix")
+		styleFlag := fs.String("style", "kebab", "switches between camel, snake and kebab case")
 		fs.Parse(os.Args[2:])
 		path, err := getDir(*dirFlag)
 		if err != nil {
@@ -44,7 +45,7 @@ func handleArgs() {
 			Number:     *numberFlag,
 			DatePrefix: *datePrefixFlag,
 		}
-		opts, err = renamerModifierChecker(*replacerFlag, *prefixFlag, *suffixFlag, opts)
+		opts, err = renamerModifierChecker(*replacerFlag, *prefixFlag, *suffixFlag, *styleFlag, opts)
 		if err != nil {
 			fmt.Println(err)
 			return
@@ -109,6 +110,7 @@ func handleArgs() {
 		formatFlag := fs.String("format", "", "switches between zip, tar and tar.gz archives")
 		numberFlag := fs.Bool("number", false, "Numbers files")
 		datePrefixFlag := fs.Bool("date-prefix", false, "adds date as a prefix")
+		styleFlag := fs.String("style", "kebab", "switches between camel, snake and kebab case")
 		fs.Parse(os.Args[2:])
 		archiveFormat := "zip"
 		if *formatFlag != "" {
@@ -135,7 +137,7 @@ func handleArgs() {
 			Number:     *numberFlag,
 			DatePrefix: *datePrefixFlag,
 		}
-		opts, err = renamerModifierChecker(*replacerFlag, *prefixFlag, *suffixFlag, opts)
+		opts, err = renamerModifierChecker(*replacerFlag, *prefixFlag, *suffixFlag, *styleFlag, opts)
 		if err != nil {
 			fmt.Println(err)
 			return
@@ -225,7 +227,7 @@ func getSortMode(byExt, byDate, bySize, byPrefix bool) (string, error) {
 	return mode, nil
 }
 
-func renamerModifierChecker(replacer, prefix, suffix string, opts internal.RenameOptions) (internal.RenameOptions, error) {
+func renamerModifierChecker(replacer, prefix, suffix, style string, opts internal.RenameOptions) (internal.RenameOptions, error) {
 	illegalChars := `/\:*?"<>|`
 	if replacer != "" {
 		oldStr, newStr, found := strings.Cut(replacer, ":")
@@ -255,6 +257,13 @@ func renamerModifierChecker(replacer, prefix, suffix string, opts internal.Renam
 			return opts, fmt.Errorf("Error: suffix contains illegal chars")
 		}
 		opts.Suffix = suffix
+	}
+	if style != "kebab" {
+		style = strings.ToLower(strings.TrimSpace(style))
+		if style != "kebab" && style != "snake" && style != "camel" {
+			return opts, fmt.Errorf("Unknown style: only kebab, snake and camel are accepted")
+		}
+		opts.Style = style
 	}
 	return opts, nil
 }
