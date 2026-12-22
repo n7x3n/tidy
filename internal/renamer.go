@@ -68,7 +68,13 @@ func Renamer(opts RenameOptions) {
 		name := file.Name()
 		var finalName string
 		if !hasModifiers {
-			lowerName := strings.ToLower(name)
+			trimmed, err := trimFileName(name)
+			if err != nil {
+				fmt.Println(err)
+				skipped++
+				continue
+			}
+			lowerName := strings.ToLower(trimmed)
 			noSpaceName := strings.ReplaceAll(lowerName, " ", "-")
 			for strings.Contains(noSpaceName, "--") {
 				noSpaceName = strings.ReplaceAll(noSpaceName, "--", "-")
@@ -190,4 +196,13 @@ func addDatePrefix(name string, file os.DirEntry) (string, error) {
 	}
 	date := fileInfo.ModTime().Format("2006-01-02")
 	return date + "-" + name, nil
+}
+func trimFileName(name string) (string, error) {
+	ext := filepath.Ext(name)
+	base := strings.TrimSuffix(name, ext)
+	trimmed := strings.Trim(base, "-_ ")
+	if trimmed == "" {
+		return "", fmt.Errorf("Error: filename could end up empty")
+	}
+	return trimmed + ext, nil
 }
