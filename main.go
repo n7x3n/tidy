@@ -73,11 +73,14 @@ func handleArgs() {
 		internal.Sorter(*dryRunFlag, path, sortMode)
 	case "archive":
 		fs := flag.NewFlagSet("archive", flag.ExitOnError)
-		monthsFlag := fs.Int("months", 4, "argument for archiver")
+		yearsFlag := fs.Int("years", 0, "sets age of archived files")
+		monthsFlag := fs.Int("months", 0, "sets age of archived files")
+		daysflag := fs.Int("days", 0, "sets age of archived files")
 		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
 		dirFlag := fs.String("dir", ".", "target directory")
 		keepFlag := fs.Bool("keep", false, "keeps archived files")
 		formatFlag := fs.String("format", "zip", "switches between zip, tar and tar.gz archives")
+		outputFlag := fs.String("output", "", "sets name for archive")
 		fs.Parse(os.Args[2:])
 		archiveFormat := "zip"
 		if *formatFlag != "" {
@@ -93,12 +96,24 @@ func handleArgs() {
 			fmt.Printf("Error: %s\n", err)
 			return
 		}
-		internal.Archiver(*monthsFlag, *dryRunFlag, path, archiveFormat, *keepFlag)
+		archOpts := internal.ArchiveOptions{
+			Years:     *yearsFlag,
+			Months:    *monthsFlag,
+			Days:      *daysflag,
+			Path:      path,
+			DryRun:    *dryRunFlag,
+			KeepFiles: *keepFlag,
+			Format:    archiveFormat,
+			Output:    *outputFlag,
+		}
+		internal.Archiver(archOpts)
 	case "all":
 		fs := flag.NewFlagSet("all", flag.ExitOnError)
 		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
 		dirFlag := fs.String("dir", ".", "target directory")
-		monthsFlag := fs.Int("months", 4, "argument for archiver")
+		yearsFlag := fs.Int("years", 0, "sets age of archived files")
+		monthsFlag := fs.Int("months", 0, "sets age of archived files")
+		daysflag := fs.Int("days", 0, "sets age of archived files")
 		sortByExtFlag := fs.Bool("by-ext", false, "Sort files by file extension")
 		sortByDateFlag := fs.Bool("by-date", false, "Sorts files into year/month categories")
 		sortBySizeFlag := fs.Bool("by-size", false, "sorts files by size")
@@ -111,6 +126,7 @@ func handleArgs() {
 		numberFlag := fs.Bool("number", false, "Numbers files")
 		datePrefixFlag := fs.Bool("date-prefix", false, "adds date as a prefix")
 		styleFlag := fs.String("style", "kebab", "switches between camel, snake and kebab case")
+		outputFlag := fs.String("output", "", "sets name for archive")
 		fs.Parse(os.Args[2:])
 		archiveFormat := "zip"
 		if *formatFlag != "" {
@@ -142,8 +158,18 @@ func handleArgs() {
 			fmt.Println(err)
 			return
 		}
+		archOpts := internal.ArchiveOptions{
+			Years:     *yearsFlag,
+			Months:    *monthsFlag,
+			Days:      *daysflag,
+			Path:      path,
+			DryRun:    *dryRunFlag,
+			KeepFiles: *keepFlag,
+			Format:    archiveFormat,
+			Output:    *outputFlag,
+		}
 		internal.Renamer(opts)
-		internal.Archiver(*monthsFlag, *dryRunFlag, path, archiveFormat, *keepFlag)
+		internal.Archiver(archOpts)
 		internal.Sorter(*dryRunFlag, path, sortMode)
 	case "clean-empty":
 		fs := flag.NewFlagSet("clean-empty", flag.ExitOnError)

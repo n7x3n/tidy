@@ -8,28 +8,49 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
-func Archiver(months int, dryRun bool, path, format string, keepFiles bool) {
-	fileList, err := os.ReadDir(path)
+type ArchiveOptions struct {
+	Years     int
+	Months    int
+	Days      int
+	DryRun    bool
+	KeepFiles bool
+	Path      string
+	Format    string
+	Output    string
+}
+
+func Archiver(opts ArchiveOptions) {
+	fileList, err := os.ReadDir(opts.Path)
 	if err != nil {
 		fmt.Println("Error: couldn't read contents of directory")
 		return
 	}
-	exeInfo := getExeInfo()
-	cutoff := time.Now().AddDate(0, -4, 0)
-	if months > 0 {
-		cutoff = time.Now().AddDate(0, -months, 0)
-	} else {
-		fmt.Println("Error: failed to process value passed through months argument\nFalling back to default (4 months)")
+	archiveName, err := getArchiveName(opts)
+	if err != nil {
+		fmt.Println(err)
+		return
 	}
-	tmpArchPath := filepath.Join(path, "archive.tmp")
+	exeInfo := getExeInfo()
+	if opts.Years < 0 || opts.Months < 0 || opts.Days < 0 {
+		fmt.Println("Error: archive age values cannot be negative")
+		return
+	}
+	var cutoff time.Time
+	if opts.Years == 0 && opts.Months == 0 && opts.Days == 0 {
+		cutoff = time.Now().AddDate(0, -4, 0)
+	} else {
+		cutoff = time.Now().AddDate(-opts.Years, -opts.Months, -opts.Days)
+	}
+	tmpArchPath := filepath.Join(opts.Path, "archive.tmp")
 	var archivedFiles []string
 	var toArchive []string
 	skipped := 0
 	failed := 0
-	if dryRun {
+	if opts.DryRun {
 		fmt.Println("\033[4m\033[1mArchiver:\033[0m")
 	}
 	for _, file := range fileList {
@@ -49,8 +70,8 @@ func Archiver(months int, dryRun bool, path, format string, keepFiles bool) {
 		}
 		//if file's modification time is older than cutoff
 		if fileMetadata.ModTime().Before(cutoff) {
-			if dryRun {
-				fmt.Printf("%s -> %s\n", file.Name(), format)
+			if opts.DryRun {
+				fmt.Printf("%s -> %s\n", file.Name(), opts.Format)
 				archivedFiles = append(archivedFiles, file.Name())
 				continue
 			}
@@ -59,8 +80,8 @@ func Archiver(months int, dryRun bool, path, format string, keepFiles bool) {
 			skipped++
 		}
 	}
-	if dryRun {
-		fmt.Printf("Program would:\n\033[32mArchive %d files\033[0m into \033[3m\033[4m%s\033[0m, \033[33mskip %d\033[0m, \033[31mfail %d\033[0m\n", len(archivedFiles), format, skipped, failed)
+	if opts.DryRun {
+		fmt.Printf("Program would:\n\033[32mArchive %d files\033[0m into \033[3m\033[4m%s\033[0m, \033[33mskip %d\033[0m, \033[31mfail %d\033[0m\n", len(archivedFiles), archiveName, skipped, failed)
 		return
 	}
 	if len(toArchive) == 0 {
@@ -68,21 +89,21 @@ func Archiver(months int, dryRun bool, path, format string, keepFiles bool) {
 		return
 	}
 	var runGzip bool
-	switch format {
+	switch opts.Format {
 	case "tar":
 		runGzip = false
-		archivedFiles, failed, err = writeTar(tmpArchPath, toArchive, failed, path, runGzip)
+		archivedFiles, failed, err = writeTar(tmpArchPath, toArchive, failed, opts.Path, runGzip)
 		if err != nil {
 			return
 		}
 	case "tar.gz":
 		runGzip = true
-		archivedFiles, failed, err = writeTar(tmpArchPath, toArchive, failed, path, runGzip)
+		archivedFiles, failed, err = writeTar(tmpArchPath, toArchive, failed, opts.Path, runGzip)
 		if err != nil {
 			return
 		}
 	default:
-		archivedFiles, failed, err = writeZip(tmpArchPath, toArchive, failed, path)
+		archivedFiles, failed, err = writeZip(tmpArchPath, toArchive, failed, opts.Path)
 		if err != nil {
 			return
 		}
@@ -92,15 +113,14 @@ func Archiver(months int, dryRun bool, path, format string, keepFiles bool) {
 		fmt.Printf("\033[32mArchived 0 files\033[0m, \033[33mskipped %v files\033[0m, \033[31mfailed %v files\033[0m\n", skipped, failed)
 		return
 	}
-	zipName := fmt.Sprintf("%s.%s", time.Now().Format("2006-01-02_150405"), format)
-	newZipPath := filepath.Join(path, zipName)
+	newZipPath := filepath.Join(opts.Path, archiveName)
 	err = os.Rename(tmpArchPath, newZipPath)
 	if err != nil {
-		fmt.Printf("Error: couldn't rename zip file %v\n", err)
+		fmt.Printf("Error: couldn't rename archive %v\n", err)
 		os.Remove(tmpArchPath)
 		return
 	}
-	if !keepFiles {
+	if !opts.KeepFiles {
 		for _, file := range archivedFiles {
 			err := os.Remove(file)
 			if err != nil {
@@ -108,7 +128,7 @@ func Archiver(months int, dryRun bool, path, format string, keepFiles bool) {
 			}
 		}
 	}
-	fmt.Printf("\033[32mArchived %d files\033[0m into \033[3m\033[4m%s\033[0m, \033[33mskipped %d\033[0m, \033[31mfailed %d\033[0m\n", len(archivedFiles), zipName,
+	fmt.Printf("\033[32mArchived %d files\033[0m into \033[3m\033[4m%s\033[0m, \033[33mskipped %d\033[0m, \033[31mfailed %d\033[0m\n", len(archivedFiles), archiveName,
 		skipped, failed)
 }
 
@@ -278,4 +298,26 @@ func writeTar(tmpArchPath string, toArchive []string, failed int, path string, r
 		return archivedFiles, failed, err
 	}
 	return archivedFiles, failed, err
+}
+
+func getArchiveName(opts ArchiveOptions) (string, error) {
+	if opts.Output == "" {
+		return fmt.Sprintf("%s.%s", time.Now().Format("2006-01-02_150405"), opts.Format), nil
+	}
+	illegalChars := `/\:*?"<>|`
+	if strings.TrimSpace(opts.Output) == "" || strings.HasPrefix(opts.Output, ".") ||
+		strings.HasSuffix(opts.Output, ".") || strings.HasSuffix(opts.Output, " ") ||
+		strings.ContainsAny(opts.Output, illegalChars) {
+		return "", fmt.Errorf("Error: illegal archive name: %s", opts.Output)
+	}
+	ext := "." + opts.Format
+	archiveName := opts.Output
+	if !strings.HasSuffix(strings.ToLower(archiveName), ext) {
+		archiveName += ext
+	}
+	newArchPath := filepath.Join(opts.Path, archiveName)
+	if _, err := os.Stat(newArchPath); err == nil {
+		return "", fmt.Errorf("Error: archive %v already exists", archiveName)
+	}
+	return archiveName, nil
 }
