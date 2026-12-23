@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -72,4 +73,18 @@ func countFiles(originalSlice []os.DirEntry, exeInfo os.FileInfo) []os.DirEntry 
 		sliceOfFiles = append(sliceOfFiles, item)
 	}
 	return sliceOfFiles
+}
+
+func progressBar(label string, done, total int) {
+	if total <= 0 {
+		return
+	}
+	/*if done == total {
+		fmt.Print("\r\033[K")
+		return
+	}*/
+	barWidth := 20
+	filled := done * barWidth / total
+	empty := barWidth - filled
+	fmt.Printf("\r%s (%v%v) [%v/%v]", label, strings.Repeat("#", filled), strings.Repeat("-", empty), done, total)
 }

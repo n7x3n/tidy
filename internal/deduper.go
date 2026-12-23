@@ -76,16 +76,20 @@ func Deduper(opts DedupeOptions) {
 	}
 	byFullHash := make(map[string][]string)
 	//full hashing
-	for _, file := range partialCandidates {
+	progressBar("Hashing", 0, len(partialCandidates))
+	for i, file := range partialCandidates {
 		path := filepath.Join(opts.Path, file)
 		h, err := hashFile(path, false)
 		if err != nil {
-			fmt.Printf("Error: %v\n", err)
+			fmt.Printf("\r\033[KError: %v\n", err)
 			failed++
 			continue
 		}
 		byFullHash[h] = append(byFullHash[h], file)
+		progressBar("Hashing", i+1, len(partialCandidates))
 	}
+	//clear progressBar
+	fmt.Print("\r\033[K")
 	for _, group := range byFullHash {
 		if len(group) < 2 {
 			continue

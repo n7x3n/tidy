@@ -140,11 +140,12 @@ func writeZip(tmpArchPath string, toArchive []string, failed int, path string) (
 		return archivedFiles, failed, err
 	}
 	zipWriter := zip.NewWriter(archive)
-	for _, file := range toArchive {
+	progressBar("Archiving", 0, len(toArchive))
+	for i, file := range toArchive {
 		filePath := filepath.Join(path, file)
 		data, err := os.Open(filePath)
 		if err != nil {
-			fmt.Printf("Error: couldn't read file %s\n", file)
+			fmt.Printf("\r\033[KError: couldn't read file %s\n", file)
 			failed++
 			continue
 		}
@@ -157,7 +158,7 @@ func writeZip(tmpArchPath string, toArchive []string, failed int, path string) (
 		header, err := zip.FileInfoHeader(fileMetadata)
 		if err != nil {
 			data.Close()
-			fmt.Printf("Error: couldn't create header for %s: %v\n", file, err)
+			fmt.Printf("\r\033[KError: couldn't create header for %s: %v\n", file, err)
 			failed++
 			continue
 		}
@@ -166,7 +167,7 @@ func writeZip(tmpArchPath string, toArchive []string, failed int, path string) (
 		slot, err := zipWriter.CreateHeader(header)
 		if err != nil {
 			data.Close()
-			fmt.Printf("Error: couldn't create slot for file %s\n", file)
+			fmt.Printf("\r\033[KError: couldn't create slot for file %s\n", file)
 			failed++
 			continue
 		}
@@ -176,12 +177,14 @@ func writeZip(tmpArchPath string, toArchive []string, failed int, path string) (
 			zipWriter.Close()
 			archive.Close()
 			os.Remove(tmpArchPath)
-			fmt.Printf("Error: couldn't copy file %s to it slot in zip %v\n", file, err)
+			fmt.Printf("\r\033[KError: couldn't copy file %s to it slot in zip %v\n", file, err)
 			return archivedFiles, failed, err
 		}
 		data.Close()
 		archivedFiles = append(archivedFiles, filePath)
+		progressBar("Archiving", i+1, len(toArchive))
 	}
+	fmt.Print("\r\033[K")
 	if len(archivedFiles) == 0 {
 		zipWriter.Close()
 		archive.Close()
@@ -219,11 +222,12 @@ func writeTar(tmpArchPath string, toArchive []string, failed int, path string, r
 	} else {
 		tarWriter = tar.NewWriter(archive)
 	}
-	for _, file := range toArchive {
+	progressBar("Archiving", 0, len(toArchive))
+	for i, file := range toArchive {
 		filePath := filepath.Join(path, file)
 		data, err := os.Open(filePath)
 		if err != nil {
-			fmt.Printf("Error: couldn't read file %s\n", file)
+			fmt.Printf("\r\033[KError: couldn't read file %s\n", file)
 			failed++
 			continue
 		}
@@ -236,7 +240,7 @@ func writeTar(tmpArchPath string, toArchive []string, failed int, path string, r
 		header, err := tar.FileInfoHeader(fileMetadata, "")
 		if err != nil {
 			data.Close()
-			fmt.Printf("Error: couldn't create header for %s: %v\n", file, err)
+			fmt.Printf("\r\033[KError: couldn't create header for %s: %v\n", file, err)
 			failed++
 			continue
 		}
@@ -244,7 +248,7 @@ func writeTar(tmpArchPath string, toArchive []string, failed int, path string, r
 		err = tarWriter.WriteHeader(header)
 		if err != nil {
 			data.Close()
-			fmt.Printf("Error: couldn't create slot for file %s\n", file)
+			fmt.Printf("\r\033[KError: couldn't create slot for file %s\n", file)
 			failed++
 			continue
 		}
@@ -257,12 +261,14 @@ func writeTar(tmpArchPath string, toArchive []string, failed int, path string, r
 			}
 			archive.Close()
 			os.Remove(tmpArchPath)
-			fmt.Printf("Error: couldn't copy file %s to it slot in tar %v\n", file, err)
+			fmt.Printf("\r\033[KError: couldn't copy file %s to it slot in tar %v\n", file, err)
 			return archivedFiles, failed, err
 		}
 		data.Close()
 		archivedFiles = append(archivedFiles, filePath)
+		progressBar("Archiving", i+1, len(toArchive))
 	}
+	fmt.Print("\r\033[K")
 	if len(archivedFiles) == 0 {
 		tarWriter.Close()
 		if gzipWriter != nil {
