@@ -165,16 +165,7 @@ func prefixAdder(name, prefix string) string {
 func addnumbering(name string, counter, digits int) string {
 	return fmt.Sprintf("%0*d-%s", digits, counter, name)
 }
-func countFiles(originalSlice []os.DirEntry, exeInfo os.FileInfo) []os.DirEntry {
-	var sliceOfFiles []os.DirEntry
-	for _, item := range originalSlice {
-		if shouldSkipEntry(item) || isCurrentExecutable(item, exeInfo) {
-			continue
-		}
-		sliceOfFiles = append(sliceOfFiles, item)
-	}
-	return sliceOfFiles
-}
+
 func suffixAdder(name, suffix string) string {
 	ext := filepath.Ext(name)
 	base := strings.TrimSuffix(name, ext)

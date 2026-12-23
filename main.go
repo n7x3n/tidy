@@ -193,6 +193,21 @@ func handleArgs() {
 			return
 		}
 		internal.JunkCleaner(path, *dryRunFlag)
+	case "dedupe":
+		fs := flag.NewFlagSet("dedupe", flag.ExitOnError)
+		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
+		dirFlag := fs.String("dir", ".", "target directory")
+		fs.Parse(os.Args[2:])
+		path, err := getDir(*dirFlag)
+		if err != nil {
+			fmt.Printf("Error: %v\n", err)
+			return
+		}
+		dedupeOpts := internal.DedupeOptions{
+			DryRun: *dryRunFlag,
+			Path:   path,
+		}
+		internal.Deduper(dedupeOpts)
 	case "docs":
 		docs.PrintDocs()
 		selfmanage.NewVersionChecker()

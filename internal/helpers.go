@@ -62,3 +62,14 @@ func isArchive(file os.DirEntry) bool {
 	}
 	return false
 }
+
+func countFiles(originalSlice []os.DirEntry, exeInfo os.FileInfo) []os.DirEntry {
+	var sliceOfFiles []os.DirEntry
+	for _, item := range originalSlice {
+		if shouldSkipEntry(item) || isCurrentExecutable(item, exeInfo) {
+			continue
+		}
+		sliceOfFiles = append(sliceOfFiles, item)
+	}
+	return sliceOfFiles
+}
