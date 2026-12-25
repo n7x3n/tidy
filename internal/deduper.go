@@ -1,12 +1,16 @@
 package internal
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"sync"
+	"syscall"
 )
 
 type DedupeOptions struct {
@@ -77,19 +81,55 @@ func Deduper(opts DedupeOptions) {
 	byFullHash := make(map[string][]string)
 	//full hashing
 	progressBar("Hashing", 0, len(partialCandidates))
-	for i, file := range partialCandidates {
-		path := filepath.Join(opts.Path, file)
-		h, err := hashFile(path, false)
-		if err != nil {
-			fmt.Printf("\r\033[KError: %v\n", err)
-			failed++
-			continue
-		}
-		byFullHash[h] = append(byFullHash[h], file)
-		progressBar("Hashing", i+1, len(partialCandidates))
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
+	done := 0
+	jobs := make(chan string, 16)
+	workers := min(4, len(partialCandidates))
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for file := range jobs {
+				if ctx.Err() != nil {
+					return
+				}
+				path := filepath.Join(opts.Path, file)
+				h, err := hashFile(path, false)
+				if err != nil {
+					mu.Lock()
+					fmt.Printf("\r\033[KError: %v\n", err)
+					failed++
+					done++
+					mu.Unlock()
+					continue
+				}
+				mu.Lock()
+				done++
+				byFullHash[h] = append(byFullHash[h], file)
+				progressBar("Hashing", done, len(partialCandidates))
+				mu.Unlock()
+			}
+		}()
 	}
+sendLoop:
+	for _, name := range partialCandidates {
+		select {
+		case jobs <- name:
+		case <-ctx.Done():
+			break sendLoop
+		}
+	}
+	close(jobs)
+	wg.Wait()
 	//clear progressBar
 	fmt.Print("\r\033[K")
+	if ctx.Err() != nil {
+		fmt.Println("Cancelled")
+		return
+	}
 	for _, group := range byFullHash {
 		if len(group) < 2 {
 			continue
