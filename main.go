@@ -59,13 +59,15 @@ func handleArgs() {
 		sortByDateFlag := fs.Bool("by-date", false, "Sorts files into year/month categories")
 		sortBySizeFlag := fs.Bool("by-size", false, "sorts files by size")
 		sortByPrefixflag := fs.Bool("by-prefix", false, "sorts files by prefix")
+		sortByYearFlag := fs.Bool("by-year", false, "sorts files by year (2006/, 2022/..)")
+		sortByFirstLetterFlag := fs.Bool("by-first-letter", false, "sorts files by their initial character")
 		fs.Parse(os.Args[2:])
 		path, err := getDir(*dirFlag)
 		if err != nil {
 			fmt.Printf("Error: %s\n", err)
 			return
 		}
-		sortMode, err := getSortMode(*sortByExtFlag, *sortByDateFlag, *sortBySizeFlag, *sortByPrefixflag)
+		sortMode, err := getSortMode(*sortByExtFlag, *sortByDateFlag, *sortBySizeFlag, *sortByPrefixflag, *sortByYearFlag, *sortByFirstLetterFlag)
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
 			return
@@ -118,6 +120,8 @@ func handleArgs() {
 		sortByDateFlag := fs.Bool("by-date", false, "Sorts files into year/month categories")
 		sortBySizeFlag := fs.Bool("by-size", false, "sorts files by size")
 		sortByPrefixflag := fs.Bool("by-prefix", false, "sorts files by prefix")
+		sortByYearFlag := fs.Bool("by-year", false, "sorts files by year (2006/, 2022/..)")
+		sortByFirstLetterFlag := fs.Bool("by-first-letter", false, "sorts files by their initial character")
 		keepFlag := fs.Bool("keep", false, "keeps archived files")
 		replacerFlag := fs.String("replace", "", "replaces old string with new one (old:new)")
 		prefixFlag := fs.String("add-prefix", "", "adds prefix to filename")
@@ -142,7 +146,7 @@ func handleArgs() {
 			fmt.Printf("Error: %s\n", err)
 			return
 		}
-		sortMode, err := getSortMode(*sortByExtFlag, *sortByDateFlag, *sortBySizeFlag, *sortByPrefixflag)
+		sortMode, err := getSortMode(*sortByExtFlag, *sortByDateFlag, *sortBySizeFlag, *sortByPrefixflag, *sortByYearFlag, *sortByFirstLetterFlag)
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
 			return
@@ -243,7 +247,7 @@ func getDir(path string) (filePath string, err error) {
 	return realDir, nil
 }
 
-func getSortMode(byExt, byDate, bySize, byPrefix bool) (string, error) {
+func getSortMode(byExt, byDate, bySize, byPrefix, byYear, byFirstLetter bool) (string, error) {
 	count := 0
 	mode := "category"
 	if byExt {
@@ -260,6 +264,14 @@ func getSortMode(byExt, byDate, bySize, byPrefix bool) (string, error) {
 	}
 	if byPrefix {
 		mode = "prefix"
+		count++
+	}
+	if byYear {
+		mode = "year"
+		count++
+	}
+	if byFirstLetter {
+		mode = "first-letter"
 		count++
 	}
 	if count > 1 {

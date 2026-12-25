@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
 )
 
 //go:embed categories.json
@@ -69,6 +70,22 @@ func Sorter(dryRun bool, path string, sortMode string) {
 				continue
 			}
 			dir = prefix
+		case "year":
+			fileInfo, err := file.Info()
+			if err != nil {
+				fmt.Printf("Error: %v\n", err)
+				failed++
+				continue
+			}
+			dir = fileInfo.ModTime().Format("2006")
+		case "first-letter":
+			base := strings.ToLower(removeDiacritics(file.Name()))
+			r := []rune(base)
+			if len(r) > 0 && unicode.IsLetter(r[0]) || unicode.IsDigit(r[0]) {
+				dir = string(r[0])
+			} else {
+				dir = "other"
+			}
 		default:
 			dir = sortByCategory(file, categoryMap)
 		}
