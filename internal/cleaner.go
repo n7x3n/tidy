@@ -118,6 +118,13 @@ func JunkCleaner(path string, dryRun bool) {
 				skipped++
 				continue
 			}
+		case "tmp":
+			if time.Since(fileMetadata.ModTime()) >= 12*time.Hour {
+				isJunk = true
+			} else {
+				skipped++
+				continue
+			}
 		}
 		if fileMetadata.Size() == 0 && !strings.EqualFold(file.Name(), "__init__.py") && time.Since(fileMetadata.ModTime()) >= 1*time.Hour {
 			isJunk = true

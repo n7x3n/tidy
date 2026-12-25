@@ -55,7 +55,7 @@ func Archiver(opts ArchiveOptions) {
 	}
 	for _, file := range fileList {
 		//checking if a file is dir, symlink, executable or starts with .
-		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) {
+		if shouldSkipEntry(file) || isCurrentExecutable(file, exeInfo) || file.Name() == "archive.tmp" {
 			continue
 		}
 		if isArchive(file) {
