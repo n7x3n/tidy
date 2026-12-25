@@ -15,12 +15,22 @@
 <u>argument      | usage </u>
 rename        | renames files 
 sort          | sorts files into subdirectories
-archive       | archives all files older than 4 months into zip
+archive       | archives all files older than 4 months into zip/tar/tar.gz
 clean-empty   | prunes empty directories
 clean-junk    | removes abandoned downloads and 0B files
+dedupe        | finds and removes exact duplicate files (keeps shortest filename)
 all           | runs rename, archive and sort at once
 update        | updates the whole program
 docs          | opens documentation
+
+<b><u>RENAME MODIFIERS</u></b> (used with <i>rename</i> or <i>all</i>)
+<u>FLAG                | usage </u>
+--style=            | normalization style: kebab (default), snake or camel
+--replace="old:new" | replaces text inside filename (leave new empty to remove)
+--add-prefix=       | prepends prefix (auto-adds - unless ending in -, _, or space)
+--add-suffix=       | appends suffix before extension (auto-adds - unless starting with -, _, or space)
+--number            | prepends sequential numbers (01,02...)
+--date-prefix       | prepends file modified date (YYYY-MM-DD-)
 
 <b><u>SORT MODIFIERS</u></b> (used with <i>sort</i> or <i>all</i>)
 <u>FLAG          | usage </u>
@@ -29,14 +39,23 @@ docs          | opens documentation
 --by-date     | sort by yyyy-mm subdirectories (2022-12/, 2025-03/)
 --by-prefix   | sort by shared prefix before -, _, or space (mat/, fyz/)
 
+<b><u>ARCHIVE MODIFIERS</u></b> (used with <i>archive</i> or <i>all</i>)
+<u>FLAG          | usage </u>
+--format=     | archive format: zip (default), tar, or tar.gz
+--years=      | minimum age in years
+--months=     | minimum age in months (default: 4 if no age flag passed)
+--days=       | minimum age in days
+--keep        | keeps original files after archiving
+--output=     | custom archive filename (extension appended automatically)
+
+<i>Tip: --years, --months and --days flags are stacking.</i>
+
 <b><u>OPTIONS & APP</u></b>
 <u>FLAG          | usage </u>
 --version     | displays version of tidy
 --dry-run     | prints out outcomes without execution
 --dir=        | passes path to dir
---months=     | specifies the age of files for archiver
---keep        | keeps original files after archiving
-
+ 
 <b><u>EXAMPLES</u></b>
 <i>tidy rename</i>                       normalize filenames in current folder
 <i>tidy sort</i>                         sort files into category folders
