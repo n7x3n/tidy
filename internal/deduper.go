@@ -16,6 +16,7 @@ import (
 type DedupeOptions struct {
 	DryRun bool
 	Path   string
+	Prefer string
 }
 
 func Deduper(opts DedupeOptions) {
@@ -134,12 +135,11 @@ sendLoop:
 		if len(group) < 2 {
 			continue
 		}
-		keep := group[0]
-		//looking for shortest name
-		for _, name := range group[1:] {
-			if len(name) < len(keep) || (len(name) == len(keep) && name < keep) {
-				keep = name
-			}
+		var keep string
+		keep, err = findSurvivor(opts.Prefer, opts.Path, group)
+		if err != nil {
+			failed++
+			continue
 		}
 		//removing duplicates
 		for _, name := range group {
@@ -192,4 +192,55 @@ func hashFile(path string, partial bool) (string, error) {
 		}
 	}
 	return hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+func findSurvivor(mode, path string, group []string) (string, error) {
+	keep := group[0]
+	switch mode {
+	case "longest":
+		for _, name := range group[1:] {
+			if len(name) > len(keep) || (len(name) == len(keep) && name > keep) {
+				keep = name
+			}
+		}
+		return keep, nil
+	case "oldest":
+		for _, name := range group[1:] {
+			infoA, err := os.Stat(filepath.Join(path, name))
+			if err != nil {
+				return "", err
+			}
+			infoB, err := os.Stat(filepath.Join(path, keep))
+			if err != nil {
+				return "", err
+			}
+			if infoA.ModTime().Before(infoB.ModTime()) {
+				keep = name
+			}
+		}
+		return keep, nil
+	case "newest":
+		for _, name := range group[1:] {
+			infoA, err := os.Stat(filepath.Join(path, name))
+			if err != nil {
+				return "", err
+			}
+			infoB, err := os.Stat(filepath.Join(path, keep))
+			if err != nil {
+				return "", err
+			}
+			if infoA.ModTime().After(infoB.ModTime()) {
+				keep = name
+			}
+		}
+		return keep, nil
+	default:
+		//shortest
+		for _, name := range group[1:] {
+			if len(name) < len(keep) || (len(name) == len(keep) && name < keep) {
+				keep = name
+			}
+		}
+		return keep, nil
+	}
 }

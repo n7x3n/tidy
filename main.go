@@ -201,15 +201,22 @@ func handleArgs() {
 		fs := flag.NewFlagSet("dedupe", flag.ExitOnError)
 		dryRunFlag := fs.Bool("dry-run", false, "runs program without execution")
 		dirFlag := fs.String("dir", ".", "target directory")
+		preferFlag := fs.String("prefer", "", "preferred file to keep (oldest/newest/shortest)")
 		fs.Parse(os.Args[2:])
 		path, err := getDir(*dirFlag)
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
 			return
 		}
+		mode, err := getPreferMode(*preferFlag)
+		if err != nil {
+			fmt.Println(err)
+			return
+		}
 		dedupeOpts := internal.DedupeOptions{
 			DryRun: *dryRunFlag,
 			Path:   path,
+			Prefer: mode,
 		}
 		internal.Deduper(dedupeOpts)
 	case "docs":
@@ -319,4 +326,16 @@ func renamerModifierChecker(replacer, prefix, suffix, style string, opts interna
 		opts.Style = style
 	}
 	return opts, nil
+}
+
+func getPreferMode(preferMode string) (string, error) {
+	mode := strings.ToLower(preferMode)
+	if preferMode == "" {
+		mode = "shortest"
+	}
+	if mode == "oldest" || mode == "shortest" || mode == "newest" || mode == "longest" {
+		return mode, nil
+	} else {
+		return "", fmt.Errorf("Error: invalid preferMode")
+	}
 }
