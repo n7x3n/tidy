@@ -435,6 +435,7 @@
             <li><a href="#sortmod">Sort Modifiers</a></li>
             <li><a href="#renmod">Rename Modifiers</a></li>
             <li><a href="#archmod">Archive Modifiers</a></li>
+            <li><a href="#dedupemod">Dedupe Modifiers</a></li>
             <li><a href="#opt">Options &amp; App</a></li>
             <li><a href="#examples">Examples</a></li>
             <li><a href="#safety">Safety &amp; Categories</a></li>
@@ -496,10 +497,10 @@ go build -o tidy .</code></pre>
                         <tbody>
                             <tr>
                                 <td><code>rename</code></td>
-                                <td>Normalizes filenames: lowercase, spaces to <code>-</code> (collapsing
-                                    <code>--</code>), strips diacritics and special Latin characters (<code>ł</code>,
-                                    <code>ß</code>, <code>ø</code>, <code>æ</code>, <code>đ</code>, <code>þ</code>,
-                                    ...).</td>
+                                <td>Normalizes filenames: lowercase, trims leading/trailing separators, joins words in
+                                    <code>kebab</code> (default), <code>snake</code>, or <code>camel</code> case, and
+                                    strips diacritics &amp; special Latin characters (<code>ł</code>, <code>ß</code>,
+                                    <code>ø</code>, <code>æ</code>, <code>đ</code>, <code>þ</code>, ...).</td>
                                 <td><code>tidy rename</code></td>
                             </tr>
                             <tr>
@@ -510,8 +511,9 @@ go build -o tidy .</code></pre>
                             </tr>
                             <tr>
                                 <td><code>archive</code></td>
-                                <td>Compresses files older than 4 months (default) into a timestamped <code>.zip</code>
-                                    archive and deletes originals after closing cleanly.</td>
+                                <td>Packs files older than 4 months (default) into a timestamped <code>.zip</code>,
+                                    <code>.tar</code>, or <code>.tar.gz</code> archive with a live progress bar, then
+                                    deletes originals once safely closed.</td>
                                 <td><code>tidy archive</code></td>
                             </tr>
                             <tr>
@@ -523,9 +525,16 @@ go build -o tidy .</code></pre>
                             <tr>
                                 <td><code>clean-junk</code></td>
                                 <td>Deletes unfinished browser downloads (<code>.crdownload</code>, <code>.part</code>,
-                                    <code>.opdownload</code>, <code>.download</code> older than 12h) and 0-byte files
-                                    older than 1h (skips <code>__init__.py</code>).</td>
+                                    <code>.opdownload</code>, <code>.download</code>) and <code>.tmp</code> files older
+                                    than 12h, plus 0-byte files older than 1h (skips <code>__init__.py</code>).</td>
                                 <td><code>tidy clean-junk</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>dedupe</code></td>
+                                <td>Finds and deletes exact duplicate files using parallel 3-stage SHA-256 hashing
+                                    (size &rarr; 4 KiB &rarr; full hash) with a live progress bar and graceful
+                                    <code>Ctrl+C</code> cancellation.</td>
+                                <td><code>tidy dedupe</code></td>
                             </tr>
                             <tr>
                                 <td><code>all</code></td>
@@ -580,11 +589,24 @@ go build -o tidy .</code></pre>
                                 <td><code>tidy sort --by-date</code></td>
                             </tr>
                             <tr>
+                                <td><code>--by-year</code></td>
+                                <td>Sorts into <code>YYYY/</code> folders based on last modified year (e.g.
+                                    <code>2026/</code>, <code>2025/</code>).</td>
+                                <td><code>tidy sort --by-year</code></td>
+                            </tr>
+                            <tr>
                                 <td><code>--by-prefix</code></td>
                                 <td>Groups files sharing a prefix before the first <code>-</code>, <code>_</code>, or
                                     space (e.g. <code>MAT_hw1.pdf</code> &rarr; <code>mat/</code>). Skips one-off
                                     prefixes unless a folder with that prefix already exists.</td>
                                 <td><code>tidy sort --by-prefix</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--by-first-letter</code></td>
+                                <td>Sorts into single-character folders by first letter or digit after removing
+                                    diacritics (<code>a/</code>, <code>b/</code>, ..., <code>0/</code>,
+                                    <code>other/</code>).</td>
+                                <td><code>tidy sort --by-first-letter</code></td>
                             </tr>
                         </tbody>
                     </table>
@@ -593,8 +615,9 @@ go build -o tidy .</code></pre>
 
             <section id="renmod">
                 <h2>Rename Modifiers</h2>
-                <p>Used with <code>tidy rename</code> or <code>tidy all</code>. Passing a modifier runs only that
-                    modifier instead of full normalization.</p>
+                <p>Used with <code>tidy rename</code> or <code>tidy all</code>. <code>--style</code> customizes full
+                    normalization; passing any other modifier runs only the requested modifiers (chaining cleanly in
+                    order: replace &rarr; number &rarr; date &rarr; prefix &rarr; suffix).</p>
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -606,10 +629,40 @@ go build -o tidy .</code></pre>
                         </thead>
                         <tbody>
                             <tr>
+                                <td><code>--style=MODE</code></td>
+                                <td>Normalization case &amp; separator style: <code>kebab</code> (default,
+                                    <code>my-file.pdf</code>), <code>snake</code> (<code>my_file.pdf</code>), or
+                                    <code>camel</code> (<code>myFile.pdf</code>).</td>
+                                <td><code>tidy rename --style=snake</code></td>
+                            </tr>
+                            <tr>
                                 <td><code>--replace="old:new"</code></td>
                                 <td>Replaces <code>old</code> with <code>new</code> inside filename stems, leaving
                                     extensions untouched. Leave <code>new</code> empty to strip text.</td>
                                 <td><code>tidy rename --replace="IMG_:photo-"</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--add-prefix=TEXT</code></td>
+                                <td>Prepends a prefix to filenames. Automatically adds <code>-</code> unless the prefix
+                                    already ends with <code>-</code>, <code>_</code>, or a space.</td>
+                                <td><code>tidy rename --add-prefix="mat"</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--add-suffix=TEXT</code></td>
+                                <td>Appends a suffix before the file extension. Automatically adds <code>-</code> unless
+                                    the suffix already starts with <code>-</code>, <code>_</code>, or a space.</td>
+                                <td><code>tidy rename --add-suffix="final"</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--number</code></td>
+                                <td>Prepends zero-padded sequential numbers (<code>01-</code>, <code>02-</code>, ...,
+                                    auto-widening for 100+ files).</td>
+                                <td><code>tidy rename --number</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--date-prefix</code></td>
+                                <td>Prepends each file's last modified date in <code>YYYY-MM-DD-</code> format.</td>
+                                <td><code>tidy rename --date-prefix</code></td>
                             </tr>
                         </tbody>
                     </table>
@@ -618,7 +671,9 @@ go build -o tidy .</code></pre>
 
             <section id="archmod">
                 <h2>Archive Modifiers</h2>
-                <p>Used with <code>tidy archive</code> or <code>tidy all</code>.</p>
+                <p>Used with <code>tidy archive</code> or <code>tidy all</code>. Age flags (<code>--years</code>,
+                    <code>--months</code>, <code>--days</code>) stack when combined; if none are set, archiving defaults
+                    to files older than <strong>4 months</strong>.</p>
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -630,15 +685,62 @@ go build -o tidy .</code></pre>
                         </thead>
                         <tbody>
                             <tr>
+                                <td><code>--format=FMT</code></td>
+                                <td>Archive format: <code>zip</code> (default), <code>tar</code>, or
+                                    <code>tar.gz</code>.</td>
+                                <td><code>tidy archive --format=tar.gz</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--years=N</code></td>
+                                <td>Minimum file age in years for archiving.</td>
+                                <td><code>tidy archive --years=1</code></td>
+                            </tr>
+                            <tr>
                                 <td><code>--months=N</code></td>
-                                <td>Sets the minimum file age in months for archiving (default: <code>4</code>).</td>
+                                <td>Minimum file age in months for archiving (default: <code>4</code> if no age flag is
+                                    passed).</td>
                                 <td><code>tidy archive --months=6</code></td>
                             </tr>
                             <tr>
+                                <td><code>--days=N</code></td>
+                                <td>Minimum file age in days for archiving.</td>
+                                <td><code>tidy archive --days=30</code></td>
+                            </tr>
+                            <tr>
                                 <td><code>--keep</code></td>
-                                <td>Backup mode — keeps original files in place after creating the <code>.zip</code>
-                                    archive.</td>
+                                <td>Backup mode &mdash; keeps original files in place after creating the archive.</td>
                                 <td><code>tidy archive --keep</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>--output=NAME</code></td>
+                                <td>Custom archive filename inside the target folder (extension appended automatically;
+                                    refuses to overwrite existing archives).</td>
+                                <td><code>tidy archive --output="backup"</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="dedupemod">
+                <h2>Dedupe Modifiers</h2>
+                <p>Used with <code>tidy dedupe</code>. Duplicate detection matches exact byte size, then a 4 KiB
+                    partial SHA-256 hash, then a parallel full SHA-256 hash across up to 4 worker goroutines.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Flag</th>
+                                <th>Description</th>
+                                <th>Example</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>--prefer=MODE</code></td>
+                                <td>Chooses which file to keep in each duplicate group: <code>shortest</code> (default),
+                                    <code>longest</code>, <code>oldest</code>, or <code>newest</code>.</td>
+                                <td><code>tidy dedupe --prefer=oldest</code></td>
                             </tr>
                         </tbody>
                     </table>
@@ -684,11 +786,11 @@ go build -o tidy .</code></pre>
                 <h2>Examples</h2>
                 <div class="code-block">
                     <button class="copy-btn" type="button">Copy</button>
-                    <pre><code><span class="comment"># Normalize filenames in the current folder</span>
-tidy rename
+                    <pre><code><span class="comment"># Normalize filenames in snake_case</span>
+tidy rename --style=snake
 
-<span class="comment"># Preview replacing "IMG_" with "photo-" without touching files</span>
-tidy rename --replace="IMG_:photo-" --dry-run
+<span class="comment"># Preview adding date prefix, numbering, and custom prefix</span>
+tidy rename --add-prefix="italy" --date-prefix --number --dry-run
 
 <span class="comment"># Sort files into category folders (images/, documents/, ...)</span>
 tidy sort
@@ -696,8 +798,11 @@ tidy sort
 <span class="comment"># Preview prefix sorting for school or project files</span>
 tidy sort --by-prefix --dry-run
 
-<span class="comment"># Archive files older than 6 months, keeping the originals</span>
-tidy archive --months=6 --keep
+<span class="comment"># Archive files older than 30 days into a named .tar.gz, keeping originals</span>
+tidy archive --format=tar.gz --days=30 --output="backup" --keep
+
+<span class="comment"># Preview removing duplicates while keeping the oldest copy</span>
+tidy dedupe --prefer=oldest --dry-run
 
 <span class="comment"># Prune empty directories inside Downloads</span>
 tidy clean-empty --dir=./Downloads
@@ -715,12 +820,17 @@ tidy all --dir=./Downloads</code></pre>
                     <li><strong>Protected entries:</strong> Hidden dotfiles/dot-folders (<code>.git</code>,
                         <code>.env</code>, <code>.gitignore</code>), symlinks, and the running <code>tidy</code> binary
                         itself are automatically skipped.</li>
-                    <li><strong>Atomic zip creation:</strong> Archives write to a <code>.tmp</code> file, preserve
-                        original file timestamps with Deflate compression, and only rename and remove originals after
-                        closing cleanly. Existing archives (<code>.zip</code>, <code>.tar</code>, <code>.gz</code>,
-                        <code>.7z</code>, <code>.rar</code>) are never re-zipped.</li>
-                    <li><strong>Safe junk cleanup:</strong> Browser download files must be untouched for at least 12
-                        hours, and 0-byte files at least 1 hour (with <code>__init__.py</code> always skipped).</li>
+                    <li><strong>Atomic archive creation:</strong> Archives (<code>.zip</code>, <code>.tar</code>,
+                        <code>.tar.gz</code>) write to <code>archive.tmp</code>, preserve original file metadata and
+                        timestamps, and only rename and delete originals after closing cleanly. Existing archives
+                        (<code>.zip</code>, <code>.tar</code>, <code>.gz</code>, <code>.7z</code>, <code>.rar</code>)
+                        and <code>archive.tmp</code> are never re-archived.</li>
+                    <li><strong>Safe deduplication:</strong> Only deletes files confirmed by exact byte size, 4 KiB
+                        partial SHA-256, and full SHA-256 hash. Zero-byte files are skipped, and hitting
+                        <code>Ctrl+C</code> cancels cleanly without deleting anything.</li>
+                    <li><strong>Safe junk cleanup:</strong> Browser downloads and <code>.tmp</code> files must be
+                        untouched for at least 12 hours, and 0-byte files at least 1 hour (with
+                        <code>__init__.py</code> always skipped).</li>
                 </ul>
 
                 <details>

@@ -14,7 +14,7 @@ import (
 )
 
 const url = "https://api.github.com/repos/n7x3n/tidy/releases/latest"
-const CurrentVersion = "v0.3.0"
+const CurrentVersion = "v0.4.0"
 
 type GithubRelease struct {
 	TagName string        `json:"tag_name"`

@@ -17,8 +17,8 @@ rename        | renames files
 sort          | sorts files into subdirectories
 archive       | archives all files older than 4 months into zip/tar/tar.gz
 clean-empty   | prunes empty directories
-clean-junk    | removes abandoned downloads and 0B files
-dedupe        | finds and removes exact duplicate files (keeps shortest filename)
+clean-junk    | removes abandoned downloads, 0B and .tmp files
+dedupe        | finds and removes exact duplicate files
 all           | runs rename, archive and sort at once
 update        | updates the whole program
 docs          | opens documentation
@@ -33,11 +33,13 @@ docs          | opens documentation
 --date-prefix       | prepends file modified date (YYYY-MM-DD-)
 
 <b><u>SORT MODIFIERS</u></b> (used with <i>sort</i> or <i>all</i>)
-<u>FLAG          | usage </u>
---by-ext      | sort by file extension (jpg/, pdf/)
---by-size     | sort by size (tiny/, small/, medium/, large/)
---by-date     | sort by yyyy-mm subdirectories (2022-12/, 2025-03/)
---by-prefix   | sort by shared prefix before -, _, or space (mat/, fyz/)
+<u>FLAG              | usage </u>
+--by-ext          | sort by file extension (jpg/, pdf/)
+--by-size         | sort by size (tiny/, small/, medium/, large/)
+--by-date         | sort by yyyy-mm subdirectories (2022-12/, 2025-03/)
+--by-prefix       | sort by shared prefix before -, _, or space (mat/, fyz/)
+--by-year         | sort by year into yyyy subdirectories (2006/, 2022/)
+--by-first-letter | sort by first character inside a filename (a/, b/)
 
 <b><u>ARCHIVE MODIFIERS</u></b> (used with <i>archive</i> or <i>all</i>)
 <u>FLAG          | usage </u>
@@ -49,6 +51,10 @@ docs          | opens documentation
 --output=     | custom archive filename (extension appended automatically)
 
 <i>Tip: --years, --months and --days flags are stacking.</i>
+
+<b><u>DEDUPE MODIFIERS</u></b>
+<u>FLAG          | usage </u>
+--prefer=     | switches between kept copy (shortest/longest/oldest/newest)
 
 <b><u>OPTIONS & APP</u></b>
 <u>FLAG          | usage </u>
